@@ -1,0 +1,299 @@
+<title>Stillfeed</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one phone-width column — fake browser chrome on top, an endless feed of placeholder posts that never load, tab bar at the bottom. */
+:root {
+  --bg: #e9ecea;          /* fog */
+  --surface: #f6f7f5;     /* card */
+  --bone: #d8ddd9;        /* skeleton block */
+  --bone-hi: #e6eae7;     /* shimmer highlight */
+  --ink: #3c4541;         /* text */
+  --muted: #7b8580;       /* secondary text */
+  --accent: #6f8b7c;      /* sage */
+  --font: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1b1f1e; --surface: #232827; --bone: #333a38; --bone-hi: #3c4442;
+  --ink: #d6ddd9; --muted: #8c9792; --accent: #93ad9f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #1b1f1e; --surface: #232827; --bone: #333a38; --bone-hi: #3c4442;
+  --ink: #d6ddd9; --muted: #8c9792; --accent: #93ad9f; color-scheme: dark }
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); overflow: hidden;
+  overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+
+.phone { height: 100%; max-width: 430px; margin: 0 auto; display: flex; flex-direction: column;
+  position: relative; background: var(--bg); }
+@media (min-width: 520px) { .phone { border-left: 1px solid var(--bone); border-right: 1px solid var(--bone); } }
+
+/* Browser chrome */
+.chrome { flex: none; display: flex; align-items: center; gap: 10px;
+  padding-block: 10px 8px; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); background: var(--surface); position: relative; z-index: 2; }
+.urlbar { flex: 1; min-width: 0; height: 36px; border-radius: 18px; background: var(--bg);
+  display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; cursor: pointer; font: inherit; color: var(--muted); }
+.urlbar .lock { width: 10px; height: 12px; border-radius: 3px; background: var(--bone); flex: none; }
+.urlbar .addr { height: 9px; width: 55%; border-radius: 5px; background: var(--bone); }
+.urlbar:focus-visible, .chip:focus-visible, .btn:focus-visible, .tabdot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.square { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--bone); flex: none; }
+.progress { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--accent); opacity: .45; }
+
+/* Feed */
+.feed { flex: 1; position: relative; overflow: hidden; touch-action: none; cursor: grab; }
+.feed:active { cursor: grabbing; }
+.layer { position: absolute; inset: 0; will-change: opacity; }
+.card { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--surface); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; will-change: transform; }
+.row { display: flex; align-items: center; gap: 10px; }
+.b { background: var(--bone); border-radius: 6px; position: relative; overflow: hidden; }
+.av { width: 34px; height: 34px; border-radius: 50%; flex: none; }
+.ln { height: 10px; }
+.img { border-radius: 10px; width: 100%; }
+.acts { display: flex; gap: 18px; padding-top: 2px; }
+.acts .b { width: 22px; height: 10px; border-radius: 5px; }
+.shim .b::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%, var(--bone-hi) 50%, transparent 70%);
+  transform: translateX(-100%); animation: sweep var(--sweep, 3.2s) ease-in-out infinite; }
+@keyframes sweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .shim .b::after { animation: none; display: none; } }
+
+/* Tab bar */
+.tabs { flex: none; display: flex; justify-content: space-around; align-items: center; background: var(--surface);
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); position: relative; z-index: 2; }
+.tabdot { width: 22px; height: 22px; border-radius: 7px; background: var(--bone); }
+.tabdot.round { border-radius: 50%; }
+
+/* Sheets */
+.sheet { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end;
+  background: color-mix(in srgb, var(--bg) 55%, transparent); }
+.sheet .panel { width: 100%; background: var(--surface); border-radius: 20px 20px 0 0;
+  padding-block: 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 16px; }
+h2 { margin: 0; font-size: 1.25rem; font-weight: 700; text-wrap: balance; }
+p { margin: 0; color: var(--muted); line-height: 1.5; font-size: .95rem; max-width: 60ch; }
+.label { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { font: inherit; font-size: .9rem; padding: 8px 14px; border-radius: 18px; border: 1px solid var(--bone);
+  background: transparent; color: var(--ink); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn { font: inherit; font-weight: 700; padding: 13px 18px; border-radius: 12px; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--surface); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--bone); font-weight: 400; }
+.btns { display: flex; gap: 10px; }
+.btns .btn { flex: 1; }
+
+/* Ending */
+.end { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center;
+  padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px));
+  text-align: center; transition: opacity 2.5s ease; }
+.end .inner { display: flex; flex-direction: column; gap: 14px; align-items: center; max-width: 320px; }
+.moon { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset -10px -4px 0 0 var(--accent); transform: rotate(-20deg); }
+.hint { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: .8rem; color: var(--muted);
+  transition: opacity 1.5s; pointer-events: none; z-index: 3; }
+</style>
+
+<div class="phone">
+  <header class="chrome">
+    <button class="urlbar" id="urlbar" aria-label="Session settings"><span class="lock"></span><span class="addr"></span></button>
+    <span class="square" aria-hidden="true"></span>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <main class="feed" id="feed" aria-label="Placeholder feed">
+    <div class="layer shim" id="layer"></div>
+    <div class="hint" id="hint">Scroll. Nothing will load. That's the point.</div>
+    <div class="end" id="end" hidden>
+      <div class="inner">
+        <div class="moon" aria-hidden="true"></div>
+        <h2>That's enough scrolling for now</h2>
+        <p id="endText">Your thumb got its walk. Nothing new happened, and you didn't miss anything.</p>
+        <div class="btns" style="width:100%">
+          <button class="btn ghost" id="again">Scroll a bit more</button>
+          <button class="btn" id="done">I'm done</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="tabs" aria-hidden="true">
+    <span class="tabdot"></span><span class="tabdot round"></span><span class="tabdot"></span><span class="tabdot round"></span><span class="tabdot"></span>
+  </nav>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="panel" role="dialog" aria-labelledby="sheetTitle">
+      <h2 id="sheetTitle">Session length</h2>
+      <p>Scrolling gets slower and heavier as time passes, then the feed winds down.</p>
+      <div class="label">Wind down after</div>
+      <div class="chips" id="lenChips">
+        <button class="chip" data-s="60" id="len60">1 min (demo)</button>
+        <button class="chip" data-s="180" id="len180">3 min</button>
+        <button class="chip" data-s="300" id="len300">5 min</button>
+      </div>
+      <button class="btn" id="closeSheet">Restart session</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const feed = document.getElementById('feed'), layer = document.getElementById('layer');
+  const progressEl = document.getElementById('progress'), hint = document.getElementById('hint');
+  const endEl = document.getElementById('end'), sheet = document.getElementById('sheet');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let sessionLen = 180;
+  try { const s = +localStorage.getItem('stillfeed-len'); if (s) sessionLen = s; } catch (e) {}
+
+  // Deterministic pseudo-random so the feed is stable
+  const rnd = i => { let x = Math.sin(i * 9301 + 49297) * 233280; return x - Math.floor(x); };
+  const GAP = 12;
+  const kinds = [], tops = [], heights = [];
+  function spec(i) {
+    const r = rnd(i), r2 = rnd(i + 1000);
+    if (r < .45) return { k: 'photo', img: 150 + Math.round(r2 * 120) };
+    if (r < .8)  return { k: 'text', lines: 2 + Math.floor(r2 * 3) };
+    return { k: 'wide', img: 110 };
+  }
+  function heightOf(s) {
+    const pad = 28, head = 34, gap = 10, acts = 12;
+    if (s.k === 'photo') return pad + head + gap + 10 + gap + s.img + gap + acts;
+    if (s.k === 'text') return pad + head + gap + s.lines * 10 + (s.lines - 1) * gap + gap + acts;
+    return pad + s.img + gap + 10 + gap + 10;
+  }
+  function ensure(n) {
+    while (kinds.length <= n) {
+      const i = kinds.length, s = spec(i);
+      kinds.push(s); heights.push(heightOf(s));
+      tops.push(i === 0 ? 12 : tops[i - 1] + heights[i - 1] + GAP);
+    }
+  }
+  const w = () => `${55 + Math.round(Math.random() * 40)}%`;
+  function build(i) {
+    const s = kinds[i], el = document.createElement('div');
+    el.className = 'card'; el.style.height = heights[i] + 'px';
+    const head = `<div class="row"><div class="b av"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="b ln" style="width:${30 + rnd(i+7)*25}%"></div><div class="b ln" style="width:${18 + rnd(i+8)*15}%;height:8px"></div></div></div>`;
+    const acts = `<div class="acts"><div class="b"></div><div class="b"></div><div class="b"></div></div>`;
+    if (s.k === 'photo') el.innerHTML = head + `<div class="b ln" style="width:${50 + rnd(i+3)*40}%"></div><div class="b img" style="height:${s.img}px"></div>` + acts;
+    else if (s.k === 'text') el.innerHTML = head + Array.from({ length: s.lines }, (_, j) => `<div class="b ln" style="width:${j === s.lines - 1 ? 35 + rnd(i+j)*30 : 80 + rnd(i+j)*20}%"></div>`).join('') + acts;
+    else el.innerHTML = `<div class="b img" style="height:${s.img}px"></div><div class="b ln" style="width:${60 + rnd(i+4)*30}%"></div><div class="b ln" style="width:${30 + rnd(i+5)*20}%"></div>`;
+    return el;
+  }
+
+  // Scroll state
+  let offset = 0, vel = 0, dragging = false, lastY = 0, lastT = 0, samples = [];
+  let start = performance.now(), ended = false, hintGone = false;
+  const live = new Map();
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = t => t * t; // heaviness ramps up late, not early
+  const prog = () => Math.min(1, (performance.now() - start) / (sessionLen * 1000));
+
+  function params() {
+    const p = ease(prog());
+    return { drag: lerp(1, .35, p), decay: lerp(.955, .82, p), maxV: lerp(4, .8, p) };
+  }
+
+  function render() {
+    const vh = feed.clientHeight;
+    let i = 0;
+    ensure(30);
+    // find first visible
+    while (true) { ensure(i + 1); if (tops[i] + heights[i] >= offset - 200) break; i++; }
+    const first = i;
+    let last = first;
+    while (true) { ensure(last + 1); if (tops[last] > offset + vh + 200) break; last++; }
+    for (const [k, el] of live) if (k < first || k > last) { el.remove(); live.delete(k); }
+    for (let k = first; k <= last; k++) {
+      let el = live.get(k);
+      if (!el) { el = build(k); live.set(k, el); layer.appendChild(el); }
+      el.style.transform = `translate3d(0,${tops[k] - offset}px,0)`;
+    }
+  }
+
+  function tick(t) {
+    const p = prog(), P = params();
+    if (!dragging && Math.abs(vel) > .01) {
+      offset += vel * 16; vel *= P.decay;
+      if (offset < 0) { offset = 0; vel = 0; }
+    }
+    // Wind down visuals
+    layer.style.opacity = (1 - .6 * ease(p)).toFixed(3);
+    layer.style.setProperty('--sweep', (3.2 + 6 * p).toFixed(2) + 's');
+    progressEl.style.width = (p * 100).toFixed(2) + '%';
+    if (p >= 1 && !ended) finish();
+    render();
+    requestAnimationFrame(tick);
+  }
+
+  function finish() {
+    ended = true; vel = 0; dragging = false;
+    endEl.hidden = false; endEl.style.opacity = 0;
+    requestAnimationFrame(() => endEl.style.opacity = 1);
+    layer.classList.remove('shim');
+  }
+  function restart() {
+    start = performance.now(); ended = false; endEl.hidden = true; if (!reduce) layer.classList.add('shim');
+  }
+
+  function moveBy(dy) {
+    if (ended) return;
+    offset = Math.max(0, offset + dy * params().drag);
+    if (!hintGone && offset > 120) { hintGone = true; hint.style.opacity = 0; }
+  }
+
+  // Pointer (touch + mouse)
+  feed.addEventListener('pointerdown', e => {
+    if (ended || e.target.closest('button')) return;
+    dragging = true; vel = 0; lastY = e.clientY; lastT = performance.now(); samples = [];
+    feed.setPointerCapture(e.pointerId);
+  });
+  feed.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const now = performance.now(), dy = lastY - e.clientY;
+    moveBy(dy);
+    samples.push({ v: dy / Math.max(1, now - lastT), t: now });
+    samples = samples.filter(s => now - s.t < 100);
+    lastY = e.clientY; lastT = now;
+  });
+  const up = () => {
+    if (!dragging) return; dragging = false;
+    const P = params();
+    const v = samples.length ? samples.reduce((a, s) => a + s.v, 0) / samples.length : 0;
+    vel = Math.max(-P.maxV, Math.min(P.maxV, v * P.drag));
+  };
+  feed.addEventListener('pointerup', up); feed.addEventListener('pointercancel', up);
+  feed.addEventListener('wheel', e => {
+    e.preventDefault();
+    const d = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+    vel = 0; moveBy(d);
+  }, { passive: false });
+  addEventListener('keydown', e => {
+    if (!sheet.hidden) { if (e.key === 'Escape') sheet.hidden = true; return; }
+    if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); vel = Math.min(params().maxV, 1.2) * params().drag; }
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); vel = -1.2 * params().drag; }
+  });
+
+  // Buttons
+  document.getElementById('again').onclick = restart;
+  document.getElementById('done').onclick = () => {
+    document.getElementById('endText').textContent = 'In the real app this would close and return you to your home screen.';
+  };
+  const chips = [...document.querySelectorAll('#lenChips .chip')];
+  const markChips = () => chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.s === sessionLen));
+  chips.forEach(c => c.onclick = () => {
+    sessionLen = +c.dataset.s; markChips();
+    try { localStorage.setItem('stillfeed-len', sessionLen); } catch (e) {}
+  });
+  markChips();
+  document.getElementById('urlbar').onclick = () => { sheet.hidden = false; };
+  document.getElementById('closeSheet').onclick = () => { sheet.hidden = true; offset = 0; vel = 0; restart(); };
+  sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
+
+  if (reduce) layer.classList.remove('shim');
+  requestAnimationFrame(tick);
+})();
+</script>

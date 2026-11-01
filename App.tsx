@@ -3,7 +3,7 @@ import { useFonts, PatrickHand_400Regular } from '@expo-google-fonts/patrick-han
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View, useColorScheme } from 'react-native';
 
-import GardenScreen from './src/garden/GardenScreen';
+import WalkScreen from './src/walk/WalkScreen';
 import { dark, light, rgba } from './src/theme/colors';
 
 export default function App() {
@@ -13,7 +13,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="auto" />
-      {fontsLoaded ? <GardenScreen /> : <View style={{ flex: 1, backgroundColor: rgba(pal.paper) }} />}
+      {fontsLoaded ? <WalkScreen /> : <View style={{ flex: 1, backgroundColor: rgba(pal.paper) }} />}
     </SafeAreaProvider>
   );
 }

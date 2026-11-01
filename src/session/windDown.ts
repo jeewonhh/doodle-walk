@@ -5,10 +5,10 @@
  * Progress follows an ease-in curve so the first minutes feel normal and the
  * heaviness arrives late.
  */
-import { ease, lerp } from '../garden/doodle';
+import { ease, lerp } from '../draw/doodle';
 
 export const SESSION_LENGTHS = [
-  { seconds: 60, label: '1 min (demo)' },
+  { seconds: 30, label: '30 sec (demo)' },
   { seconds: 180, label: '3 min' },
   { seconds: 300, label: '5 min' },
 ] as const;

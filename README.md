@@ -1,7 +1,6 @@
 # Still Garden
 
-A calm, hand-drawn garden to scroll instead of doom scrolling. Swipes water the plants, and every visit winds down
-into evening.
+A calm, hand-drawn walk to scroll instead of doom scrolling. Every visit winds down into evening.
 
 Built with Expo (SDK 58), React Native, TypeScript and React Native Skia.
 
@@ -25,4 +24,4 @@ Open this folder and run `claude`. `CLAUDE.md` holds the product rules, code map
 
 ## Prototypes
 
-`prototypes/` has the original web versions of Doodle Garden, Doodle Walk and Stillfeed. Open them in a browser.
+`prototypes/` has the original web versions of Doodle Walk and Stillfeed. Open them in a browser.

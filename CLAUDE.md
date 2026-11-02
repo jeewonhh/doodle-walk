@@ -8,7 +8,7 @@ satisfy the motion, starve the novelty.
 
 ## Project overrides (these win over AGENTS.md)
 
-- **No Expo Router yet.** Single screen, entry is `App.tsx`. Add Expo Router when a second screen appears.
+- **Expo Router, routes in `src/app/`.** `index` is the walk, `settings` is presented as a modal. Route files only re-export screens that live elsewhere in `src/`.
 - **Builds are local, not EAS cloud.** Use `npx expo run:ios` / `npx expo run:android`. Release: `npx expo prebuild` then Xcode Archive / `./gradlew bundleRelease`, or `eas build --local`.
 - **Development build, not Expo Go.** The project uses native modules (Skia, and later Screen Time).
 - `ios/` and `android/` are generated and git-ignored. Native changes go in config plugins.
@@ -28,14 +28,16 @@ npm run typecheck
 
 | Path | What it is |
 |---|---|
-| `App.tsx` | Entry. Loads the handwriting font, renders `WalkScreen` |
+| `src/app/_layout.tsx` | Root layout: loads the handwriting font, `SettingsProvider`, the Stack (settings as a modal) |
+| `src/app/index.tsx`, `src/app/settings.tsx` | Routes. Re-export `WalkScreen` and `SettingsScreen` |
 | `src/draw/doodle.ts` | Hand-drawn primitives (`Doodle` lines and loops), deterministic `hash`, `SvgPen` that turns strokes/dots into SVG path strings |
 | `src/walk/scenery.ts` | Trees, pines, bushes, grass, flowers, rocks, the cat and birds. Pure drawing functions |
 | `src/walk/engine.ts` | `WalkEngine`: path, scenery layout (light overlaps allowed; mostly-hidden items, piles of three and items on a cat are dropped), cat and bird schedules, momentum, per-frame step and draw. No React, no Skia |
-| `src/walk/WalkScreen.tsx` | Screen: rAF loop, touch (PanResponder), Skia `<Canvas>` with 2 `<Path>`s, tally, end screen, length sheet |
-| `src/storage/settings.ts` | AsyncStorage persistence of session length |
-| `src/session/windDown.ts` | `WindDown`: session progress and the heavier-over-time feel parameters |
-| `src/theme/colors.ts` | Light and dark palettes |
+| `src/walk/WalkScreen.tsx` | Screen: rAF loop, touch (PanResponder), Skia `<Canvas>` with 2 `<Path>`s, tally, end screen. Pauses while settings is open (`useFocusEffect`) |
+| `src/settings/settings.tsx` | `Settings` (walk length, dusk, heaviness), AsyncStorage persistence, `SettingsProvider` / `useSettings`, `newWalk()` |
+| `src/settings/SettingsScreen.tsx` | Settings page |
+| `src/session/windDown.ts` | `WindDown`: session progress, dusk level, the heavier-over-time feel per heaviness level, walk lengths |
+| `src/theme/colors.ts` | Light and dark palettes, `HAND` font name |
 | `prototypes/*.html` | The two original web prototypes. Open in a browser. They are the visual reference |
 
 ### How rendering works
@@ -56,8 +58,10 @@ These came out of the design discussion. They are the point of the app.
 1. **No variable rewards.** Nothing random that pays off. No rare items, loot, surprise unlocks. Rewards are predictable
    (in Doodle Walk a cat appears every ~25 m, alternating sides).
 2. **No streaks, badges, points or stats screens.** At most a gentle summary at the end ("You walked 75 m and met 3 cats").
-3. **Every session winds down.** Scrolling gets heavier (less drag, faster momentum decay, lower max speed), visuals fade
-   toward dusk, then an ending screen. See `WindDown.feel()`. The heaviness is eased so it arrives late.
+3. **Every session winds down.** The walk always ends at its time limit with an ending screen. On the way, scrolling gets
+   heavier (less drag, faster momentum decay, lower max speed) and visuals fade toward dusk. See `WindDown.feel()`. The
+   heaviness is eased so it arrives late. Users can set dusk on/off and heaviness off/gentle/normal/firm in settings, but
+   there is no "no limit" option.
 4. **Calm sensory design.** Muted palette, slow motion, no sound by default, no or soft haptics. Respect Reduce Motion
    (`WalkEngine.reduceMotion` turns off sway and tail swish).
 5. **Reasons to come back, not to stay.** Progress may persist between visits but a single visit is capped.
@@ -78,7 +82,7 @@ These came out of the design discussion. They are the point of the app.
 
 1. Run on a real phone, tune feel (drag curve, momentum).
 2. Haptics: a very soft tick when a cat appears, off by default (expo-haptics).
-3. Port Stillfeed as a second screen (add Expo Router then).
+3. Port Stillfeed as another screen.
 4. Interception: iOS Shortcuts guide in onboarding first (zero permissions), then a Screen Time native module
    (needs Apple's Family Controls entitlement approval) and Android usage access. All optional.
 5. Store release: free. Later a one-time premium unlock via RevenueCat (cosmetic content only).

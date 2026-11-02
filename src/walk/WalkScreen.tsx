@@ -6,21 +6,21 @@
  * dropped frames, move the loop to the UI thread (Reanimated useFrameCallback +
  * shared values feeding the same <Path>s).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo, Animated, PanResponder, Pressable, StyleSheet, Text, View, useColorScheme,
   type LayoutChangeEvent,
 } from 'react-native';
 import { Canvas, Fill, Path } from '@shopify/react-native-skia';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SvgPen, lerp } from '../draw/doodle';
 import { WalkEngine } from './engine';
-import { SESSION_LENGTHS, WindDown } from '../session/windDown';
-import { dark, light, mix, rgba } from '../theme/colors';
-import { loadSessionLength, saveSessionLength } from '../storage/settings';
+import { WindDown } from '../session/windDown';
+import { useSettings } from '../settings/settings';
+import { HAND, dark, light, mix, rgba } from '../theme/colors';
 
-const HAND = 'PatrickHand_400Regular';
 const EMPTY = 'M0 0';
 
 interface Frame { bg: string; ink: string; inkD: string; dotsD: string }
@@ -37,9 +37,10 @@ export default function WalkScreen() {
   const scheme = useColorScheme();
   const pal = scheme === 'dark' ? dark : light;
   const insets = useSafeAreaInsets();
+  const { settings, walkId } = useSettings();
 
   const pen = useMemo(() => new SvgPen(), []);
-  const engine = useMemo(() => new WalkEngine(pen, new WindDown(180, Date.now())), [pen]);
+  const engine = useMemo(() => new WalkEngine(pen, new WindDown(settings.lengthSec, Date.now())), [pen]);
 
   const size = useRef({ W: 0, H: 0 });
   const palRef = useRef(pal);
@@ -49,8 +50,6 @@ export default function WalkScreen() {
   const [tally, setTally] = useState({ meters: 0, cats: 0 });
   const [ended, setEnded] = useState(false);
   const [hintVisible, setHintVisible] = useState(true);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [lengthSec, setLengthSec] = useState(180);
   const [endNote, setEndNote] = useState<string | null>(null);
 
   const tallyOpacity = useFade(!ended, 1000);
@@ -58,15 +57,14 @@ export default function WalkScreen() {
   const endOpacity = useFade(ended, ended ? 2500 : 0);
 
   useEffect(() => {
-    let alive = true;
-    loadSessionLength(180).then(len => {
-      if (!alive) return;
-      engine.session.lengthSec = len;
-      engine.restart(Date.now(), false);
-      setLengthSec(len);
-    });
-    return () => { alive = false; };
-  }, [engine]);
+    engine.session.lengthSec = settings.lengthSec;
+    engine.session.heaviness = settings.heaviness;
+    engine.session.dusk = settings.dusk;
+  }, [engine, settings]);
+
+  useEffect(() => {
+    if (walkId) restart(true);
+  }, [walkId]);
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(v => { engine.reduceMotion = v; });
@@ -74,12 +72,16 @@ export default function WalkScreen() {
     return () => sub.remove();
   }, [engine]);
 
-  useEffect(() => {
+  // the walk pauses while another screen (settings) is on top, and that time doesn't count
+  const hiddenAt = useRef(0);
+  useFocusEffect(useCallback(() => {
+    if (hiddenAt.current) engine.resume(Date.now() - hiddenAt.current);
+    hiddenAt.current = 0;
     let raf = 0, lastTally = 0;
     const loop = () => {
       const now = Date.now(), { W, H } = size.current;
       if (engine.step(now)) setEnded(true);
-      const p = palRef.current, ep = engine.session.eased(now);
+      const p = palRef.current, ep = engine.session.duskLevel(now);
       pen.reset();
       engine.draw(W, H, now);
       setFrame({
@@ -96,8 +98,8 @@ export default function WalkScreen() {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [engine, pen]);
+    return () => { cancelAnimationFrame(raf); hiddenAt.current = Date.now(); };
+  }, [engine, pen]));
 
   const responder = useMemo(() => {
     let lastY = 0;
@@ -118,15 +120,12 @@ export default function WalkScreen() {
   };
 
   const restart = (resetPath: boolean) => {
-    engine.restart(Date.now(), resetPath);
+    const now = Date.now();
+    engine.restart(now, resetPath);
+    // restarted from settings while hidden: the pause starts now, not when settings opened
+    if (hiddenAt.current) hiddenAt.current = now;
     if (resetPath) setTally({ meters: 0, cats: 0 });
     setEnded(false); setEndNote(null);
-  };
-
-  const chooseLength = (sec: number) => {
-    setLengthSec(sec);
-    engine.session.lengthSec = sec;
-    saveSessionLength(sec);
   };
 
   const s = styles(pal);
@@ -144,8 +143,8 @@ export default function WalkScreen() {
 
       <Animated.View style={[s.tally, { top: insets.top + 10, opacity: tallyOpacity }]} pointerEvents={ended ? 'none' : 'box-none'}>
         <Text style={s.hand}>{meters} m</Text>
-        <Pressable onPress={() => setSettingsOpen(true)} style={s.lengthBtn} accessibilityRole="button" accessibilityLabel="Walk settings">
-          <Text style={s.hand}>walk length</Text>
+        <Pressable onPress={() => router.push('/settings')} style={s.settingsBtn} accessibilityRole="button" accessibilityLabel="Settings">
+          <Text style={s.hand}>settings</Text>
         </Pressable>
         <Text style={s.hand}>{cats === 1 ? '1 cat met' : `${cats} cats met`}</Text>
       </Animated.View>
@@ -171,26 +170,6 @@ export default function WalkScreen() {
         </View>
       </Animated.View>
 
-      {settingsOpen && (
-        <Pressable style={s.sheetBg} onPress={() => setSettingsOpen(false)}>
-          <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 22 }]} onPress={() => {}}>
-            <Text style={[s.title, s.sheetTitle]}>How long is the walk?</Text>
-            <Text style={s.body}>Steps get heavier as the walk goes on, and evening slowly sets in.</Text>
-            <Text style={s.label}>EVENING ARRIVES AFTER</Text>
-            <View style={s.chips}>
-              {SESSION_LENGTHS.map(o => (
-                <Pressable key={o.seconds} onPress={() => chooseLength(o.seconds)} style={[s.chip, lengthSec === o.seconds && s.chipOn]}
-                  accessibilityRole="button" accessibilityState={{ selected: lengthSec === o.seconds }}>
-                  <Text style={[s.chipText, lengthSec === o.seconds && s.chipTextOn]}>{o.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <Pressable style={[s.btn, s.wide]} onPress={() => { setSettingsOpen(false); restart(true); }}>
-              <Text style={s.btnText}>Start a new walk</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      )}
     </View>
   );
 }
@@ -199,25 +178,15 @@ const styles = (p: typeof light) => StyleSheet.create({
   root: { flex: 1, backgroundColor: rgba(p.paper) },
   hand: { fontFamily: HAND, fontSize: 18, color: p.muted },
   tally: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  lengthBtn: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: p.muted, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 2 },
+  settingsBtn: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: p.muted, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 2 },
   hint: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontSize: 19 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
   inner: { maxWidth: 320, width: '100%', gap: 14, alignItems: 'center' },
   title: { fontFamily: HAND, fontSize: 32, color: p.text, textAlign: 'center' },
-  sheetTitle: { fontSize: 26, textAlign: 'left' },
   body: { fontSize: 15, lineHeight: 22, color: p.muted, textAlign: 'center' },
-  label: { fontSize: 12, letterSpacing: 1, color: p.muted },
   row: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
   btn: { flex: 1, backgroundColor: p.accent, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  wide: { flex: 0 },
   btnText: { color: p.surface, fontWeight: '700', textAlign: 'center' },
   ghost: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: p.muted },
   ghostText: { color: p.text, textAlign: 'center' },
-  sheetBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'flex-end', backgroundColor: rgba(p.paper, 0.55) },
-  sheet: { backgroundColor: p.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 22, gap: 16 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: p.muted, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
-  chipOn: { backgroundColor: p.accent, borderColor: p.accent },
-  chipText: { color: p.text, fontSize: 14 },
-  chipTextOn: { color: p.surface },
 });

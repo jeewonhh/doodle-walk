@@ -18,5 +18,8 @@ export const dark: Palette = {
   muted: '#8c9792', accent: '#93ad9f', surface: '#262c2b', text: '#cfd8d2',
 };
 
-export const mix = (a: RGB, b: RGB, t: number): RGB => a.map((v, i) => Math.round(v + (b[i] - v) * t)) as RGB;
+/** Handwritten font for labels on the scene. Loaded in src/app/_layout.tsx. */
+export const HAND = 'PatrickHand_400Regular';
+
+export const mix =(a: RGB, b: RGB, t: number): RGB => a.map((v, i) => Math.round(v + (b[i] - v) * t)) as RGB;
 export const rgba = (c: RGB, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;

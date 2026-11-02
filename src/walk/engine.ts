@@ -118,13 +118,19 @@ export class WalkEngine {
     const dt = this.lastStepAt ? now - this.lastStepAt : 0;
     this.lastStepAt = now;
     this.clock += dt;
-    this.swayPhase += dt * lerp(0.0009, 0.0004, this.session.eased(now));
+    this.swayPhase += dt * lerp(0.0009, 0.0004, this.session.duskLevel(now));
 
     if (!this.ended && this.session.isOver(now)) {
       this.ended = true; this.vel = 0; this.dragging = false;
       return true;
     }
     return false;
+  }
+
+  /** Continue after the screen was hidden for pausedMs. That time doesn't count toward the session. */
+  resume(pausedMs: number) {
+    this.session.shift(pausedMs);
+    this.lastStepAt = 0;
   }
 
   restart(now: number, resetPath: boolean) {
@@ -136,7 +142,7 @@ export class WalkEngine {
   /** Draw the visible stretch of path into the pen for a W x H canvas (dp). */
   draw(W: number, H: number, now: number) {
     this.W = W;
-    const { offset } = this, d = this.doodle, ep = this.session.eased(now);
+    const { offset } = this, d = this.doodle, ep = this.session.duskLevel(now);
 
     // a cat counts as met once it passes the top 15% of the screen
     this.catsMet = Math.max(this.catsMet, Math.ceil((offset + H * 0.15 + 400) / CAT_EVERY) - 1);

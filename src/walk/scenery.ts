@@ -7,10 +7,12 @@ import { Doodle, Pt, hash } from '../draw/doodle';
 export type Scenery = (d: Doodle, x: number, y: number, s: number, sw: number, seed: number) => void;
 
 export const tree: Scenery = (d, x, y, s, sw, seed) => {
-  d.line([[x - 3 * s, y], [x - 2.5 * s, y - 16 * s], [x - 2 * s, y - 32 * s]], seed);
-  d.line([[x + 3 * s, y], [x + 2.5 * s, y - 16 * s], [x + 2 * s, y - 32 * s]], seed + 3);
+  const top = d.sketchy ? 32 : 30.5;
+  d.line([[x - 3 * s, y], [x - 2.5 * s, y - 16 * s], [x - 2 * s, y - top * s]], seed);
+  d.line([[x + 3 * s, y], [x + 2.5 * s, y - 16 * s], [x + 2 * s, y - top * s]], seed + 3);
   const cx = x + sw, cy = y - 52 * s;
   d.loop(cx, cy, 24 * s, 22 * s, seed);
+  if (!d.sketchy) return;
   d.loop(cx - 7 * s, cy + 3 * s, 6 * s, 5 * s, seed + 9, 0.8, 0.2);
   d.loop(cx + 8 * s, cy - 6 * s, 5 * s, 4 * s, seed + 11, 0.8, 0.2);
 };

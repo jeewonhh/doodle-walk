@@ -30,11 +30,11 @@ npm run typecheck
 |---|---|
 | `src/app/_layout.tsx` | Root layout: loads the handwriting font, `SettingsProvider`, the Stack (settings as a modal) |
 | `src/app/index.tsx`, `src/app/settings.tsx` | Routes. Re-export `WalkScreen` and `SettingsScreen` |
-| `src/draw/doodle.ts` | Hand-drawn primitives (`Doodle` lines and loops), deterministic `hash`, `SvgPen` that turns strokes/dots into SVG path strings |
+| `src/draw/doodle.ts` | Hand-drawn primitives (`Doodle` lines and loops, `sketchy` or clean), deterministic `hash`, `SvgPen` that turns strokes/dots into SVG path strings |
 | `src/walk/scenery.ts` | Trees, pines, bushes, grass, flowers, rocks, the cat and birds. Pure drawing functions |
 | `src/walk/engine.ts` | `WalkEngine`: path, scenery layout (light overlaps allowed; mostly-hidden items, piles of three and items on a cat are dropped), cat and bird schedules, momentum, per-frame step and draw. No React, no Skia |
 | `src/walk/WalkScreen.tsx` | Screen: rAF loop, touch (PanResponder), Skia `<Canvas>` with 2 `<Path>`s, tally, end screen. Pauses while settings is open (`useFocusEffect`) |
-| `src/settings/settings.tsx` | `Settings` (walk length, dusk, heaviness), AsyncStorage persistence, `SettingsProvider` / `useSettings`, `newWalk()` |
+| `src/settings/settings.tsx` | `Settings` (walk length, dusk, heaviness, drawing style), AsyncStorage persistence, `SettingsProvider` / `useSettings`, `newWalk()` |
 | `src/settings/SettingsScreen.tsx` | Settings page |
 | `src/session/windDown.ts` | `WindDown`: session progress, dusk level, the heavier-over-time feel per heaviness level, walk lengths |
 | `src/theme/colors.ts` | Light and dark palettes, `HAND` font name |
@@ -43,7 +43,7 @@ npm run typecheck
 ### How rendering works
 Each frame the engine draws into `SvgPen`, which collects two layers (pencil strokes, filled dots for eyes) as SVG
 path strings. Skia draws each layer with one `<Path>`. This keeps the drawing code a near 1:1 port of the web
-prototypes. Lines get a fixed hand-drawn wobble (`Doodle.amp`); unlike the prototypes it does not change between
+prototypes. Lines get a fixed hand-drawn wobble (`Doodle.amp`: 0.3 dp in the default clean style, 1.1 dp when sketchy); unlike the prototypes it does not change between
 frames ("line boil" was removed because it shivered too much on a phone). Keep scene logic in a plain class
 (no React, no Skia) and the screen component thin: rAF loop, touch, `<Canvas>`, overlays.
 

@@ -5,10 +5,18 @@
  * moves up like a feed. A cat sits by the path every CAT_EVERY dp, alternating
  * sides, so the reward is predictable. Birds cross overhead on a fixed timer;
  * they are only ambience and are never counted.
+ *
+ * Tapping things gets fixed responses, never random ones: trees and bushes
+ * rustle, apple trees drop an apple per tap from the APPLE_TAPS-th tap, and
+ * at RUN_TAPS a tree or bush runs across the path and away. A cat wiggles its
+ * tail, and at CAT_TAPS does what CAT_REACTIONS lists for its place in the walk.
  */
 import { Doodle, Pen, Pt, hash, lerp } from '../draw/doodle';
 import { WindDown } from '../session/windDown';
-import { KINDS, Scenery, bird, cat, extent, isBig, plumpBird } from './scenery';
+import {
+  APPLES, APPLE_R, KINDS, Scenery, apple, appleTree, bird, bush, cat, extent, isBig, lyingCat, pine, plumpBird, tree,
+  walkingCat,
+} from './scenery';
 
 export const PX_PER_M = 40;
 const CHUNK = 52;
@@ -16,7 +24,35 @@ const CAT_EVERY = 1100;
 /** ms of walk time before the first flock, between flocks, and for one crossing. */
 const BIRDS_FIRST = 5000, BIRDS_EVERY = 20000, FLIGHT = 9000;
 
+const APPLE_TAPS = 3, RUN_TAPS = 8, CAT_TAPS = 3;
+/** Cat k reacts with CAT_REACTIONS[k % 3]. */
+const CAT_REACTIONS = ['lie', 'walk', 'run'] as const;
+/** dp/ms */
+const RUN_SPEED = 0.22, CAT_WALK = 0.05, CAT_RUN = 0.2;
+/** Gravity for falling apples, dp/ms^2. */
+const G = 0.0016;
+const CAT_ID = 1e7;
+const TAPPABLE: Scenery[] = [tree, appleTree, pine, bush];
+
 interface Slot { wy: number; x: number; kind: Scenery; s: number; seed: number }
+/** What the user has done to one item. Times are walk clock ms. */
+interface Poke { taps: number; at: number; drops: number[]; reactedAt: number; dir: number }
+interface Hit { id: number; l: number; r: number; t: number; b: number; cat: number; kind?: Scenery; side: number }
+
+/** Height above ground of something dropped from h0 dp t ms ago. It bounces twice unless `bounce` is off. */
+function fallHeight(t: number, h0: number, bounce: boolean) {
+  const t1 = Math.sqrt((2 * h0) / G);
+  if (t < t1) return h0 - 0.5 * G * t * t;
+  if (!bounce) return 0;
+  let v = G * t1 * 0.35;
+  t -= t1;
+  for (let i = 0; i < 2; i++) {
+    const dur = (2 * v) / G;
+    if (t < dur) return v * t - 0.5 * G * t * t;
+    t -= dur; v *= 0.35;
+  }
+  return 0;
+}
 
 export class WalkEngine {
   offset = 0;
@@ -31,6 +67,9 @@ export class WalkEngine {
   // integrated, not now * speed: the speed eases down over the session and Date.now() is huge
   private swayPhase = 0;
   private clock = 0;
+  private pokes = new Map<number, Poke>();
+  private hits: Hit[] = [];
+  private coasting = false;
 
   readonly doodle: Doodle;
 
@@ -94,7 +133,40 @@ export class WalkEngine {
   }
 
   // ---------- input ----------
-  beginDrag() { if (!this.ended) { this.dragging = true; this.vel = 0; } }
+  beginDrag() {
+    if (this.ended) return;
+    // a touch that stops a fling isn't a tap on whatever was sliding past
+    this.coasting = Math.abs(this.vel) > 0.05;
+    this.dragging = true; this.vel = 0;
+  }
+
+  /** A tap at screen point (x, y) dp. Hits the frontmost tappable thing drawn last frame. */
+  tap(x: number, y: number) {
+    if (this.ended || this.coasting) return;
+    for (let i = this.hits.length - 1; i >= 0; i--) {
+      const h = this.hits[i];
+      if (x < h.l || x > h.r || y < h.t || y > h.b) continue;
+      let p = this.pokes.get(h.id);
+      if (!p) this.pokes.set(h.id, p = { taps: 0, at: -1e9, drops: [], reactedAt: 0, dir: 0 });
+      if (p.reactedAt) return;
+      p.taps++; p.at = this.clock;
+      if (h.kind) {
+        if (h.kind === appleTree && p.taps >= APPLE_TAPS && p.drops.length < APPLES.length) p.drops.push(this.clock);
+        if (p.taps >= RUN_TAPS) { p.reactedAt = this.clock; p.dir = -h.side; }
+      } else if (p.taps >= CAT_TAPS) {
+        p.reactedAt = this.clock;
+        p.dir = CAT_REACTIONS[h.cat % 3] === 'walk' ? h.side : -h.side;
+      }
+      return;
+    }
+  }
+
+  /** Sideways shake of a freshly tapped item, in dp. */
+  private rustle(p: Poke | undefined) {
+    if (!p || this.reduceMotion) return 0;
+    const t = this.clock - p.at;
+    return t > 900 ? 0 : Math.sin(t * 0.04) * 6 * Math.exp(-t / 250);
+  }
 
   /** Finger moved by dy dp (positive = up = forward). */
   drag(dy: number, now: number) {
@@ -141,7 +213,7 @@ export class WalkEngine {
   restart(now: number, resetPath: boolean) {
     this.session.restart(now);
     this.ended = false;
-    if (resetPath) { this.offset = 0; this.vel = 0; this.catsMet = 0; }
+    if (resetPath) { this.offset = 0; this.vel = 0; this.catsMet = 0; this.pokes.clear(); }
   }
 
   /** Draw the visible stretch of path into the pen for a W x H canvas (dp). */
@@ -170,8 +242,10 @@ export class WalkEngine {
       d.line([[x - 3, y], [x + 3, y + 0.5]], c);
     }
 
-    const items: { y: number; paint: () => void }[] = [];
+    const items: { y: number; paint: () => void; hit?: Hit }[] = [];
     const visible = (y: number) => y >= -10 && y <= H + 140;
+    const offscreen = (x: number) => x < -90 || x > W + 90;
+    const clock = this.clock, pad = 6;
 
     const c0 = Math.floor((offset - 120) / CHUNK), c1 = Math.ceil((offset + H + 160) / CHUNK);
     for (let c = c1; c >= c0; c--) {
@@ -180,21 +254,79 @@ export class WalkEngine {
         if (!it) continue;
         const y = it.wy - offset;
         if (!visible(y) || this.crowded(c, side, it)) continue;
-        items.push({ y, paint: () => it.kind(d, it.x, y, it.s, Math.sin(phase + it.seed) * swayAmp, it.seed) });
+        const p = this.pokes.get(it.seed), sw = Math.sin(phase + it.seed) * swayAmp + this.rustle(p);
+        const dropped = p?.drops.length ?? 0;
+        if (dropped) items.push({ y: y + 12, paint: () => this.drawApples(it, y, p!) });
+
+        if (p?.reactedAt) {
+          const t = clock - p.reactedAt, x = it.x + p.dir * t * RUN_SPEED;
+          if (offscreen(x)) continue;
+          items.push({ y, paint: () => this.drawRunning(it, x, y, t, sw, dropped) });
+          continue;
+        }
+        const [l, r, top] = extent(it.kind, it.s);
+        items.push({
+          y,
+          paint: () => it.kind === appleTree
+            ? appleTree(d, it.x, y, it.s, sw, it.seed, dropped)
+            : it.kind(d, it.x, y, it.s, sw, it.seed),
+          hit: TAPPABLE.includes(it.kind)
+            ? { id: it.seed, l: it.x + l - pad, r: it.x + r + pad, t: y + top - pad, b: y + pad, cat: 0, kind: it.kind, side }
+            : undefined,
+        });
       }
     }
 
     for (let k = Math.max(1, Math.floor((offset - 200) / CAT_EVERY)); k * CAT_EVERY - 400 < offset + H + 200; k++) {
       const wy = k * CAT_EVERY - 400, y = wy - offset, side = k % 2 ? -1 : 1;
       if (!visible(y)) continue;
-      const x = this.pathCenter(wy) + side * (hw + 32);
-      items.push({ y, paint: () => cat(d, x, y, side, now, k * 31, this.reduceMotion) });
+      const x = this.pathCenter(wy) + side * (hw + 32), seed = k * 31, p = this.pokes.get(CAT_ID + k);
+      if (p?.reactedAt) {
+        const t = clock - p.reactedAt, how = CAT_REACTIONS[k % 3];
+        if (how === 'lie') { items.push({ y, paint: () => lyingCat(d, x, y, side, clock, seed, this.reduceMotion) }); continue; }
+        const cx = x + p.dir * t * (how === 'run' ? CAT_RUN : CAT_WALK);
+        if (!offscreen(cx)) items.push({ y, paint: () => walkingCat(d, cx, y, p.dir, t, seed, how === 'run') });
+        continue;
+      }
+      const excite = p && !this.reduceMotion ? Math.max(0, 1 - (clock - p.at) / 1500) : 0;
+      items.push({
+        y,
+        paint: () => cat(d, x, y, side, now, seed, this.reduceMotion, excite),
+        hit: { id: CAT_ID + k, l: x - 32, r: x + 32, t: y - 56, b: y + pad, cat: k, side },
+      });
     }
 
     items.sort((a, b) => a.y - b.y);
-    for (const it of items) it.paint();
+    this.hits.length = 0;
+    for (const it of items) {
+      it.paint();
+      if (it.hit) this.hits.push(it.hit);
+    }
 
     if (!this.reduceMotion) this.drawBirds(W, H);
+  }
+
+  /** Apples that fell from a tree: falling, bouncing, then resting where the tree stood. */
+  private drawApples(it: Slot, y: number, p: Poke) {
+    const s = it.s, top = y - 52 * s;
+    p.drops.forEach((at, i) => {
+      const ground = y + 4 + hash(it.seed + i) * 8 - APPLE_R * s;
+      const h0 = ground - (top + APPLES[i][1] * s), t = this.clock - at;
+      const settle = Math.sqrt((2 * h0) / G) + 400;
+      const roll = (hash(it.seed * 3 + i) - 0.5) * 18 * Math.min(1, t / settle);
+      apple(this.doodle, it.x + APPLES[i][0] * s + roll, ground - fallHeight(t, h0, !this.reduceMotion), s, it.seed + 20 + i);
+    });
+  }
+
+  /** A tree or bush that has had enough, hopping away on two little legs. `t` is ms since it left. */
+  private drawRunning(it: Slot, x: number, y: number, t: number, sw: number, dropped: number) {
+    const d = this.doodle, s = it.s;
+    const hop = this.reduceMotion ? 0 : Math.abs(Math.sin(t * 0.018)) * 5;
+    const base = y - 7 * s - hop, k = Math.sin(t * 0.025) * 4 * s, gap = (it.kind === bush ? 9 : 4) * s;
+    d.line([[x - gap, base], [x - gap + k, y]], it.seed + 40);
+    d.line([[x + gap, base], [x + gap - k, y]], it.seed + 41);
+    if (it.kind === appleTree) appleTree(d, x, base, s, sw, it.seed, dropped);
+    else it.kind(d, x, base, s, sw, it.seed);
   }
 
   /**

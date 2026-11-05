@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.example.stillgarden"
+      "bundleIdentifier": "com.jeewonheo.stillgarden"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.example.stillgarden"
+      "package": "com.jeewonheo.stillgarden"
     },
     "web": {
       "favicon": "./assets/favicon.png"

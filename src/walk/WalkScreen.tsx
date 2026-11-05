@@ -103,14 +103,21 @@ export default function WalkScreen() {
   }, [engine, pen]));
 
   const responder = useMemo(() => {
-    let lastY = 0;
+    let lastY = 0, down = { x: 0, y: 0, at: 0 };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       // a threshold, so the small wiggle in a tap doesn't steal it from a button
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6,
-      onPanResponderGrant: (_, g) => { lastY = g.y0; engine.beginDrag(); },
+      onPanResponderGrant: (e, g) => {
+        lastY = g.y0;
+        down = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY, at: Date.now() };
+        engine.beginDrag();
+      },
       onPanResponderMove: (_, g) => { engine.drag(lastY - g.moveY, Date.now()); lastY = g.moveY; },
-      onPanResponderRelease: (_, g) => engine.release(-g.vy, Date.now()),
+      onPanResponderRelease: (_, g) => {
+        engine.release(-g.vy, Date.now());
+        if (Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8 && Date.now() - down.at < 350) engine.tap(down.x, down.y);
+      },
       onPanResponderTerminate: (_, g) => engine.release(-g.vy, Date.now()),
     });
   }, [engine]);

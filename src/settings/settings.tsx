@@ -8,9 +8,10 @@ export interface Settings {
   lengthSec: number;
   dusk: boolean;
   heaviness: Heaviness;
+  style: 'clean' | 'sketchy';
 }
 
-const DEFAULTS: Settings = { lengthSec: 180, dusk: true, heaviness: 'normal' };
+const DEFAULTS: Settings = { lengthSec: 180, dusk: true, heaviness: 'normal', style: 'clean' };
 const KEY = 'settings.v1';
 
 interface SettingsCtx {

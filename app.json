@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Still Garden",
-    "slug": "stillgarden",
-    "scheme": "stillgarden",
+    "name": "Doodle Walk",
+    "slug": "doodle-walk",
+    "scheme": "doodlewalk",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.jeewonheo.stillgarden"
+      "bundleIdentifier": "com.jeewonheo.doodlewalk"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.jeewonheo.stillgarden"
+      "package": "com.jeewonheo.doodlewalk"
     },
     "web": {
       "favicon": "./assets/favicon.png"

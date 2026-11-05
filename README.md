@@ -1,4 +1,4 @@
-# Still Garden
+# Doodle Walk
 
 A calm, hand-drawn walk to scroll instead of doom scrolling. Every visit winds down into evening.
 

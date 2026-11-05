@@ -1,4 +1,4 @@
-# Still Garden
+# Doodle Walk
 
 A mobile app that helps people doom scroll less. It gives the thumb something
 calm to scroll, then gently ends the session. Think nicotine gum for scrolling:

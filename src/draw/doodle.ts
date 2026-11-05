@@ -26,6 +26,8 @@ export const ease = (t: number) => t * t;
 export class Doodle {
   /** Jitter amplitude in dp. */
   amp = 1;
+  /** Sketchy loops overshoot, spiral and get lumpy, and scenery adds scribbled details. Off for a cleaner look. */
+  sketchy = true;
 
   constructor(public pen: Pen) {}
 
@@ -38,12 +40,13 @@ export class Doodle {
     this.pen.stroke(pts.map((p, i) => [p[0] + this.j(seed + i), p[1] + this.j(seed + i + 0.5)] as Pt));
   }
 
-  /** Points of a slightly overshooting hand-drawn ellipse. */
+  /** Points of a hand-drawn ellipse. Sketchy ones overshoot their start; clean ones close exactly. */
   loopPts(cx: number, cy: number, rx: number, ry: number, seed: number, turns = 1.15, bump = 0.08): Pt[] {
-    const pts: Pt[] = [], n = 26, rot = hash(seed) * 6;
+    if (!this.sketchy) { turns = 1; bump *= 0.25; }
+    const pts: Pt[] = [], n = this.sketchy ? 26 : 40, rot = hash(seed) * 6, spiral = this.sketchy ? 0.002 : 0;
     for (let i = 0; i <= n * turns; i++) {
       const a = (i / n) * Math.PI * 2 + rot;
-      const k = 1 + bump * Math.sin(a * 3 + seed) + i * 0.002;
+      const k = 1 + bump * Math.sin(a * 3 + seed) + i * spiral;
       pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
     }
     return pts;

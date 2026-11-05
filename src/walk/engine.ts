@@ -36,7 +36,12 @@ export class WalkEngine {
 
   constructor(pen: Pen, public session: WindDown) {
     this.doodle = new Doodle(pen);
-    this.doodle.amp = 1.1;
+    this.setSketchy(true);
+  }
+
+  setSketchy(on: boolean) {
+    this.doodle.sketchy = on;
+    this.doodle.amp = on ? 1.1 : 0.3;
   }
 
   get meters() { return Math.round(this.offset / PX_PER_M); }

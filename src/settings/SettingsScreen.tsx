@@ -71,6 +71,13 @@ export default function SettingsScreen() {
           options={HEAVINESS_LEVELS.map(h => ({ value: h, label: h }))} />
       </View>
 
+      <View style={s.section}>
+        <Text style={s.label}>DRAWING</Text>
+        <Text style={s.body}>Clean, steady lines or a looser pencil sketch.</Text>
+        <Chips s={s} value={settings.style} onChange={v => update({ style: v })}
+          options={[{ value: 'clean', label: 'clean' }, { value: 'sketchy', label: 'sketchy' }] as const} />
+      </View>
+
       <Pressable style={s.btn} onPress={() => { newWalk(); router.back(); }} accessibilityRole="button">
         <Text style={s.btnText}>Start a new walk</Text>
       </Pressable>

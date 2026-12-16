@@ -58,9 +58,8 @@ export default function WalkScreen() {
 
   useEffect(() => {
     engine.session.lengthSec = settings.lengthSec;
-    engine.session.heaviness = settings.heaviness;
+    engine.session.heavy = settings.heavy;
     engine.session.dusk = settings.dusk;
-    engine.setSketchy(settings.style === 'sketchy');
   }, [engine, settings]);
 
   useEffect(() => {

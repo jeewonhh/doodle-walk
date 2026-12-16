@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSettings } from './settings';
-import { HEAVINESS_LEVELS, SESSION_LENGTHS } from '../session/windDown';
+import { SESSION_LENGTHS } from '../session/windDown';
 import { HAND, dark, light } from '../theme/colors';
 
 type Styles = ReturnType<typeof styles>;
@@ -29,6 +30,28 @@ function Chips<T extends string | number>({ options, value, onChange, s }: {
   );
 }
 
+/** A label, an optional switch beside it, and one line of description. */
+function Section({ label, desc, toggle, children, s, pal }: {
+  label: string;
+  desc: string;
+  toggle?: { value: boolean; onChange(v: boolean): void };
+  children?: ReactNode;
+  s: Styles;
+  pal: typeof light;
+}) {
+  return (
+    <View style={s.section}>
+      <View style={s.labelRow}>
+        <Text style={s.label}>{label.toUpperCase()}</Text>
+        {toggle && <Switch value={toggle.value} onValueChange={toggle.onChange} trackColor={{ true: pal.accent }}
+          accessibilityLabel={label} />}
+      </View>
+      <Text style={s.body} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{desc}</Text>
+      {children}
+    </View>
+  );
+}
+
 export default function SettingsScreen() {
   const pal = useColorScheme() === 'dark' ? dark : light;
   const insets = useSafeAreaInsets();
@@ -48,35 +71,16 @@ export default function SettingsScreen() {
         </Pressable>
       </View>
 
-      <View style={s.section}>
-        <Text style={s.label}>WALK LENGTH</Text>
-        <Text style={s.body}>The walk ends after this long. Time spent on this page doesn't count.</Text>
+      <Section s={s} pal={pal} label="Walk length" desc="The walk ends after this long.">
         <Chips s={s} value={settings.lengthSec} onChange={v => update({ lengthSec: v })}
           options={SESSION_LENGTHS.map(o => ({ value: o.seconds as number, label: o.label }))} />
-      </View>
+      </Section>
 
-      <View style={s.section}>
-        <View style={s.switchRow}>
-          <Text style={s.label}>DUSK</Text>
-          <Switch value={settings.dusk} onValueChange={v => update({ dusk: v })} trackColor={{ true: pal.accent }}
-            accessibilityLabel="Dusk" />
-        </View>
-        <Text style={s.body}>The page slowly dims toward evening as the walk goes on.</Text>
-      </View>
+      <Section s={s} pal={pal} label="Dusk" desc="The page dims as the walk goes on."
+        toggle={{ value: settings.dusk, onChange: v => update({ dusk: v }) }} />
 
-      <View style={s.section}>
-        <Text style={s.label}>HEAVINESS</Text>
-        <Text style={s.body}>How much heavier each swipe gets near the end.</Text>
-        <Chips s={s} value={settings.heaviness} onChange={v => update({ heaviness: v })}
-          options={HEAVINESS_LEVELS.map(h => ({ value: h, label: h }))} />
-      </View>
-
-      <View style={s.section}>
-        <Text style={s.label}>DRAWING</Text>
-        <Text style={s.body}>Clean, steady lines or a looser pencil sketch.</Text>
-        <Chips s={s} value={settings.style} onChange={v => update({ style: v })}
-          options={[{ value: 'clean', label: 'clean' }, { value: 'sketchy', label: 'sketchy' }] as const} />
-      </View>
+      <Section s={s} pal={pal} label="Heaviness" desc="Swipes get heavier near the end."
+        toggle={{ value: settings.heavy, onChange: v => update({ heavy: v }) }} />
 
       <Pressable style={s.btn} onPress={() => { newWalk(); router.back(); }} accessibilityRole="button">
         <Text style={s.btnText}>Start a new walk</Text>
@@ -92,7 +96,7 @@ const styles = (p: typeof light) => StyleSheet.create({
   title: { fontFamily: HAND, fontSize: 30, color: p.text },
   done: { fontFamily: HAND, fontSize: 20, color: p.accent },
   section: { gap: 10 },
-  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 31 },
   label: { fontSize: 12, letterSpacing: 1, color: p.muted },
   body: { fontSize: 15, lineHeight: 22, color: p.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },

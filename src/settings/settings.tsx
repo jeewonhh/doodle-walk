@@ -2,17 +2,26 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import type { Heaviness } from '../session/windDown';
+import { SESSION_LENGTHS } from '../session/windDown';
 
 export interface Settings {
   lengthSec: number;
   dusk: boolean;
-  heaviness: Heaviness;
-  style: 'clean' | 'sketchy';
+  heavy: boolean;
 }
 
-const DEFAULTS: Settings = { lengthSec: 180, dusk: true, heaviness: 'normal', style: 'clean' };
+const DEFAULTS: Settings = { lengthSec: 180, dusk: true, heavy: true };
 const KEY = 'settings.v1';
+
+/** Saved settings, upgraded from older versions (heaviness levels, the 30 s demo length, drawing style). */
+function parse(raw: string | null): Settings {
+  const saved = raw ? JSON.parse(raw) : {};
+  const lengthSec = SESSION_LENGTHS.some(l => l.seconds === saved.lengthSec) ? saved.lengthSec : DEFAULTS.lengthSec;
+  const dusk = typeof saved.dusk === 'boolean' ? saved.dusk : DEFAULTS.dusk;
+  const heavy = typeof saved.heavy === 'boolean' ? saved.heavy
+    : typeof saved.heaviness === 'string' ? saved.heaviness !== 'off' : DEFAULTS.heavy;
+  return { lengthSec, dusk, heavy };
+}
 
 interface SettingsCtx {
   settings: Settings;
@@ -30,7 +39,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [walkId, setWalkId] = useState(0);
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then(raw => setSettings({ ...DEFAULTS, ...(raw ? JSON.parse(raw) : {}) }));
+    AsyncStorage.getItem(KEY).then(raw => setSettings(parse(raw)), () => setSettings(DEFAULTS));
   }, []);
 
   if (!settings) return null;

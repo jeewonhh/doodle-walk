@@ -8,6 +8,11 @@
  * - at LEAVE_AT taps a tree or bush hops across the path and away
  * - a cat wiggles its tail, and at CAT_AT taps lies down, walks off or runs
  *   across the path, depending only on which cat of the walk it is
+ * - a duck wiggles and wags its tail (a dozing one wakes for a moment), and at
+ *   DUCK_AT taps a duck on the bank leaves: it flies up and away over the path,
+ *   or waddles off the way it faces, depending only on which pond and which
+ *   spot on the bank it is. Ducks in
+ *   the water only ever wiggle.
  *
  * Now and then, halfway between two cats, there is a pond with ducks. Like the
  * birds, they are ambience and never counted.
@@ -21,7 +26,7 @@ import {
 import { APPLES, CANOPY, apple, bird, cat, duck, leaving, lyingCat, plumpBird, reeds, thing, walkingCat, type DuckPose } from './things';
 import type { Session } from './session';
 
-const APPLE_AT = 3, LEAVE_AT = 8, CAT_AT = 3;
+const APPLE_AT = 3, LEAVE_AT = 8, CAT_AT = 3, DUCK_AT = 3;
 /** Cat k does CAT_MOODS[k % 3]. */
 const CAT_MOODS = ['lie', 'walk', 'run'] as const;
 /** px per ms */
@@ -30,18 +35,22 @@ const LEAVE_SPEED = 0.22, CAT_WALK = 0.05, CAT_RUN = 0.2;
 const G = 0.0016;
 /** Birds: ms of walking before the first crossing, between crossings, and for one crossing. */
 const BIRDS_FIRST = 5000, BIRDS_EVERY = 20000, FLIGHT = 9000;
-/** Cat ids, kept clear of scenery ids. */
-const CAT_ID = 1e9;
+/** Cat and duck ids, kept clear of scenery ids and of each other. */
+const CAT_ID = 1e9, DUCK_ID = 2e9;
+/** Ducks leaving the bank: waddling and flying speeds in px per ms, and how fast they climb in flight. */
+const WADDLE = 0.035, FLY = 0.12, CLIMB = 0.05;
 /** Who is at pond j besides the one duck that always swims: POND_DUCKS[j % 3]. Fixed, like the cats. */
 const POND_DUCKS = [{ ducklings: 2, resting: 0 }, { ducklings: 0, resting: 2 }, { ducklings: 1, resting: 1 }];
 /** Spots on the far bank: [across the pond, -1 (path end) to 1 (far end); facing, 1 = toward the far end; pose]. */
 const BANK: [number, Side, DuckPose][] = [[0.1, 1, 'doze'], [-0.6, -1, 'rest']];
 /** Swimming ducks go round the pond once every 26 s, in radians per ms. */
 const SWIM = (2 * Math.PI) / 26000;
+/** How bank duck i of pond j leaves. Fixed, like the cats' moods. */
+const duckLeaves = (j: number, i: number) => ((j + i) % 2 ? 'fly' : 'waddle');
 
 /** What has been done to one thing. Times are on the walk clock. */
 interface Poke { taps: number; at: number; drops: number[]; leftAt?: number; dir: Side }
-interface Target { id: number; kind: Kind | 'cat'; cat: number; side: Side; l: number; r: number; t: number; b: number }
+interface Target { id: number; kind: Kind | 'cat' | 'duck'; cat: number; side: Side; l: number; r: number; t: number; b: number; leaves?: Side }
 interface Drawable { y: number; paint(): void; target?: Target }
 
 export class Walk {
@@ -68,6 +77,8 @@ export class Walk {
   private H = 800;
   private pokes = new Map<number, Poke>();
   private targets: Target[] = [];
+  /** Ducks in flight this frame, drawn over everything else. */
+  private aloft: (() => void)[] = [];
 
   constructor(readonly session: Session) {}
 
@@ -168,7 +179,9 @@ export class Walk {
       if (p.leftAt !== undefined) return;
       p.taps++;
       p.at = this.clock;
-      if (t.kind === 'cat') {
+      if (t.kind === 'duck') {
+        if (t.leaves && p.taps >= DUCK_AT) { p.leftAt = this.clock; p.dir = t.leaves; }
+      } else if (t.kind === 'cat') {
         if (p.taps >= CAT_AT) {
           p.leftAt = this.clock;
           p.dir = CAT_MOODS[t.cat % 3] === 'walk' ? t.side : (-t.side as Side);
@@ -186,6 +199,19 @@ export class Walk {
     if (!p || this.still) return 0;
     const t = this.clock - p.at;
     return t > 900 ? 0 : Math.sin(t * 0.04) * 6 * Math.exp(-t / 250);
+  }
+
+  /** A quick little wiggle of a duck just tapped, from -1 to 1. */
+  private wiggle(p?: Poke) {
+    if (!p || this.still) return 0;
+    const t = this.clock - p.at;
+    return t > 800 ? 0 : Math.sin(t * 0.05) * Math.exp(-t / 220);
+  }
+
+  /** Remember a duck drawn at (x, y) at size k, so it can be tapped. `leaves`: which way it goes after DUCK_AT taps, if it does. Ducklings get extra room for a finger. */
+  private duckTarget(id: number, x: number, y: number, k: number, side: Side, leaves?: Side) {
+    const pad = k < 0.8 ? 10 : 6;
+    this.targets.push({ id, kind: 'duck', cat: 0, side, l: x - 18 * k - pad, r: x + 18 * k + pad, t: y - 21 * k - pad, b: y + 3 + pad, leaves });
   }
 
   // ---------- drawing ----------
@@ -248,10 +274,12 @@ export class Walk {
     // back to front: things further down the screen are nearer
     items.sort((a, b) => a.y - b.y);
     this.targets = [];
+    this.aloft = [];
     for (const it of items) {
       it.paint();
       if (it.target) this.targets.push(it.target);
     }
+    for (const fly of this.aloft) fly();
 
     if (!this.still) this.drawBirds(pen);
   }
@@ -298,18 +326,45 @@ export class Walk {
 
     const who = POND_DUCKS[j % POND_DUCKS.length];
     BANK.slice(0, who.resting).forEach(([u, face, pose], i) => {
-      const dx = side * u * rx;
+      const dx = side * u * rx, id = DUCK_ID + j * 10 + 5 + i, p = this.pokes.get(id), dseed = seed + 10 + i * 7;
       // on the highest bit of bank under the duck, so the pond's edge never cuts through it
       const ground = y - ry * Math.sqrt(1 - (Math.max(0, Math.abs(dx) - 15 * k) / rx) ** 2) - 1;
-      duck(pen, cx + dx, ground, (side * face) as Side, k, seed + 10 + i * 7, pose);
+      if (p?.leftAt !== undefined) {
+        this.drawLeavingDuck(pen, cx + dx, ground, p.dir, k, dseed, this.clock - p.leftAt, duckLeaves(j, i));
+        return;
+      }
+      const wig = this.wiggle(p), x = cx + dx + wig * 2.5, facing = (side * face) as Side;
+      // a tapped duck that was dozing opens its eyes for a moment
+      const awake = pose === 'doze' && p && this.clock - p.at < 1500 ? 'rest' : pose;
+      duck(pen, x, ground, facing, k, dseed, awake, wig);
+      // flying ducks go over the path, waddling ones the way they face
+      this.duckTarget(id, x, ground, k, side, duckLeaves(j, i) === 'fly' ? (-side as Side) : facing);
     });
 
     const ax = rx * 0.6 - 6, ay = ry * 0.55, lane = y + ry * 0.18;
     const th0 = (this.still ? 0 : this.clock * SWIM) + j * 2;
     for (let i = 0; i <= who.ducklings; i++) {
-      const th = th0 - i * 1.5;
-      duck(pen, cx + Math.cos(th) * ax, lane + Math.sin(th) * ay, Math.sin(th) < 0 ? 1 : -1, i ? k * 0.55 : k, seed + 30 + i * 7, 'swim');
+      const th = th0 - i * 1.5, id = DUCK_ID + j * 10 + i, wig = this.wiggle(this.pokes.get(id)), s = i ? k * 0.55 : k;
+      const x = cx + Math.cos(th) * ax + wig * 2 * s, dy = lane + Math.sin(th) * ay - Math.abs(wig) * 1.5 * s;
+      duck(pen, x, dy, Math.sin(th) < 0 ? 1 : -1, s, seed + 30 + i * 7, 'swim', wig);
+      this.duckTarget(id, x, dy, s, side);
     }
+  }
+
+  /** A duck leaving the bank t ms ago, toward `dir`: waddling off, or taking off and flying away. */
+  private drawLeavingDuck(pen: Pen, x0: number, ground: number, dir: Side, k: number, seed: number, t: number, how: 'fly' | 'waddle') {
+    if (how === 'waddle') {
+      const x = x0 + dir * t * WADDLE, y = ground, stride = this.still ? 0 : Math.sin(t * 0.018);
+      // a waddle rocks side to side and bobs with each step
+      const bob = this.still ? 0 : Math.abs(stride) * 1.5;
+      if (x > -60 && x < this.W + 60) duck(pen, x + stride * 1.2, y - bob, dir, k, seed, 'walk', stride);
+      return;
+    }
+    // a short run-up of flaps, then up and away, faster as it goes
+    const lift = Math.min(1, t / 600), x = x0 + dir * t * FLY * lift;
+    const y = ground - 7 * k - 8 * k * lift - t * CLIMB * lift * lift;
+    const beat = this.still ? 0.5 : Math.sin(t * 0.035);
+    if (x > -60 && x < this.W + 60 && y > -60) this.aloft.push(() => duck(pen, x, y, dir, k, seed, 'fly', beat));
   }
 
   /**

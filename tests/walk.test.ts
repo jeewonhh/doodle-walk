@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Pen } from '../src/sketch/pen';
-import { catY } from '../src/world/layout';
+import { catY, pond } from '../src/world/layout';
 import { Session } from '../src/world/session';
 import { Walk, fallHeight } from '../src/world/walk';
 
@@ -56,6 +56,26 @@ describe('Walk', () => {
     // far enough to pass several cats and the first pond
     for (let i = 0; i < 400; i++) { w.move(20); w.step(16); w.draw(noPen); }
     expect(w.metres).toBeGreaterThan(0);
+  });
+
+  it('ducks wiggle when tapped, and one on the bank leaves after a few taps', () => {
+    const w = walkOf();
+    // pond 1 has a duck swimming and two on the bank
+    w.move(pond(1, 390).y - 400);
+    w.step(16);
+    w.draw(noPen);
+    type T = { id: number; kind: string; leaves?: boolean; l: number; r: number; t: number; b: number };
+    const ducks = () => ((w as unknown as { targets: T[] }).targets).filter(t => t.kind === 'duck');
+    const tapOn = (t: T) => w.tap((t.l + t.r) / 2, (t.t + t.b) / 2);
+    const swimmer = ducks().find(t => !t.leaves)!, onBank = ducks().find(t => t.leaves)!;
+    expect(ducks().length).toBe(3);
+
+    for (let i = 0; i < 5; i++) { tapOn(ducks().find(t => t.id === swimmer.id)!); w.step(16); w.draw(noPen); }
+    expect(ducks().some(t => t.id === swimmer.id)).toBe(true);
+
+    for (let i = 0; i < 3; i++) { tapOn(ducks().find(t => t.id === onBank.id)!); w.step(16); w.draw(noPen); }
+    expect(ducks().some(t => t.id === onBank.id)).toBe(false);
+    for (let i = 0; i < 300; i++) { w.step(16); w.draw(noPen); }
   });
 
   it('drops apples to the ground and keeps them there', () => {

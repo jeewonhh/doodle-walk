@@ -131,16 +131,27 @@ export function reeds(p: Pen, x: number, y: number, sw: number, seed: number) {
   }
 }
 
-export type DuckPose = 'swim' | 'rest' | 'doze';
+export type DuckPose = 'swim' | 'rest' | 'doze' | 'walk' | 'fly';
 
 /**
  * A duck seen from the side, facing `dir`. A swimming duck has its waterline
  * at y and only its top half shows; a resting one sits on the ground at y; a
- * dozing one rests with its eyes shut. Small ones (ducklings) have no wing.
+ * dozing one rests with its eyes shut. A walking one stands on two legs on the
+ * ground at y, and a flying one has its wing out, centred on y. Small ones
+ * (ducklings) have no wing mark.
+ *
+ * `move` is how far through its motion the duck is: for a swimming, resting or
+ * dozing duck a tail wag from -1 to 1, for a walking one its stride, for a
+ * flying one its wingbeat (both -1 to 1).
  */
-export function duck(p: Pen, x: number, y: number, dir: Side, s: number, seed: number, pose: DuckPose) {
-  const swim = pose === 'swim', c = swim ? 0 : -7;
+export function duck(p: Pen, x: number, y: number, dir: Side, s: number, seed: number, pose: DuckPose, move = 0) {
+  const swim = pose === 'swim', walk = pose === 'walk', fly = pose === 'fly';
+  const c = swim ? 0 : walk ? -11 : fly ? 0 : -7, wag = walk || fly ? 0 : move * 3;
   p.place(x, y, dir * s, s);
+  if (walk) {
+    p.line([[-3, c + 6], [-3 + move * 3.5, 0], [0 + move * 3.5, 0]], seed + 14);
+    p.line([[3, c + 6], [3 - move * 3.5, 0], [6 - move * 3.5, 0]], seed + 15);
+  }
   if (swim) {
     const back: Pt[] = [];
     for (let i = 0; i <= 16; i++) {
@@ -152,12 +163,17 @@ export function duck(p: Pen, x: number, y: number, dir: Side, s: number, seed: n
   } else {
     p.loop(0, c, 11, 7, seed, { turns: 1.05, bump: 0.03, solid: true });
   }
-  p.line([[-11, c], [-14.5, c - 5.5], [-9, c - 4.2]], seed + 4);
+  p.line([[-11, c], [-14.5, c - 5.5 + wag], [-9, c - 4.2 + wag * 0.5]], seed + 4);
   p.loop(8, c - 9.5, 4.4, 4.2, seed + 6, { turns: 1.05, bump: 0.03, solid: true });
   p.line([[12, c - 10.5], [17, c - 9.8], [16.6, c - 8.2], [12, c - 8]], seed + 8);
   if (pose === 'doze') p.line([[8.6, c - 10.6], [10.6, c - 10.2]], seed + 10);
   else p.dot(9.6, c - 10.8, 0.9);
-  if (s > 0.75) p.line([[-6, c - 3.5], [-1, c - 5], [4, c - 3]], seed + 12);
+  // the wing: out and beating in flight, otherwise folded against the body
+  if (fly) {
+    const up = 0.55 + 0.45 * move;
+    p.line([[4, c - 5], [-2, c - 7 - 8 * up], [-11, c - 6 - 15 * up]], seed + 12);
+  }
+  else if (s > 0.75) p.line([[-6, c - 3.5], [-1, c - 5], [4, c - 3]], seed + 12);
 }
 
 // ---------- cats ----------

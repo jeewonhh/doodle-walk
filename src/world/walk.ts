@@ -218,11 +218,11 @@ export class Walk {
     return t > 900 ? 0 : Math.sin(t * 0.04) * 6 * Math.exp(-t / 250);
   }
 
-  /** A quick little wiggle of a duck just tapped, from -1 to 1. */
+  /** A soft sway of a duck just tapped, from -1 to 1: it eases in, rocks about twice a second, and fades out. */
   private wiggle(p?: Poke) {
     if (!p || this.still) return 0;
     const t = this.clock - p.at;
-    return t > 800 ? 0 : Math.sin(t * 0.05) * Math.exp(-t / 220);
+    return t > 2400 ? 0 : Math.sin(t * 0.013) * (1 - Math.exp(-t / 120)) * Math.exp(-t / 600);
   }
 
   /** Remember a duck drawn at (x, y) at size k, so it can be tapped. `leaves`: which way it goes after DUCK_AT taps, if it does. Ducklings get extra room for a finger. */
@@ -351,7 +351,7 @@ export class Walk {
         this.drawLeavingDuck(pen, cx + dx, ground, p.dir, k, dseed, this.clock - p.leftAt, duckLeaves(j, i));
         return;
       }
-      const wig = this.wiggle(p), x = cx + dx + wig * 2.5, facing = (side * face) as Side;
+      const wig = this.wiggle(p), x = cx + dx + wig * 3, facing = (side * face) as Side;
       // a tapped duck that was dozing opens its eyes for a moment
       const awake = pose === 'doze' && p && this.clock - p.at < 1500 ? 'rest' : pose;
       duck(pen, x, ground, facing, k, dseed, awake, wig);
@@ -363,7 +363,7 @@ export class Walk {
     const th0 = (this.still ? 0 : this.clock * SWIM) + j * 2;
     for (let i = 0; i <= who.ducklings; i++) {
       const th = th0 - i * 1.2, id = DUCK_ID + j * 10 + i, wig = this.wiggle(this.pokes.get(id)), s = i ? k * 0.55 : k;
-      const x = cx + Math.cos(th) * ax + wig * 2 * s, dy = lane + Math.sin(th) * ay - Math.abs(wig) * 1.5 * s;
+      const x = cx + Math.cos(th) * ax + wig * 2.5 * s, dy = lane + Math.sin(th) * ay - Math.abs(wig) * s;
       duck(pen, x, dy, Math.sin(th) < 0 ? 1 : -1, s, seed + 30 + i * 7, 'swim', wig);
       this.duckTarget(id, x, dy, s, side);
     }

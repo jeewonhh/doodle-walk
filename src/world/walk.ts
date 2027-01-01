@@ -5,7 +5,9 @@
  * Taps always get the same responses, never random ones (no variable rewards):
  * - trees, bushes, grass and flowers rustle
  * - an apple tree drops one apple per tap from the APPLE_AT-th tap
- * - at LEAVE_AT taps a tree or bush hops across the path and away
+ * - at LEAVE_AT taps a tree or bush walks off across the path on two little
+ *   legs. Now and then (1 in ROLL_ODDS, by chance) it first squishes into a
+ *   ball and rolls toward the path. The only chance reaction to a tap.
  * - a cat wiggles its tail, and at CAT_AT taps lies down, walks off or runs
  *   across the path, depending only on which cat of the walk it is
  * - a duck wiggles and wags its tail (a dozing one wakes for a moment), and at
@@ -24,14 +26,16 @@ import {
   BIG, M, boxOf, catSide, catX, catY, catsBetween, catsUpTo, centre, halfWidth, pondsBetween, spotsBetween,
   type Kind, type Pond, type Side, type Spot,
 } from './layout';
-import { APPLES, CANOPY, apple, bird, cat, duck, leaving, lyingCat, plumpBird, reeds, thing, walkingCat, type DuckPose } from './things';
+import { APPLES, CANOPY, apple, bird, cat, duck, leaving, leftBy, lyingCat, plumpBird, reeds, thing, walkingCat, type DuckPose } from './things';
 import type { Session } from './session';
 
 const APPLE_AT = 3, LEAVE_AT = 8, CAT_AT = 3, DUCK_AT = 3;
+/** One tree in this many rolls off instead of just walking. */
+export const ROLL_ODDS = 7;
 /** Cat k does CAT_MOODS[k % 3]. */
 const CAT_MOODS = ['lie', 'walk', 'run'] as const;
 /** px per ms */
-const LEAVE_SPEED = 0.22, CAT_WALK = 0.05, CAT_RUN = 0.2;
+const CAT_WALK = 0.05, CAT_RUN = 0.2;
 /** Gravity for falling apples, px per ms². */
 const G = 0.0016;
 /** Birds: ms of walking before the first crossing, between crossings, and for one crossing. */
@@ -54,6 +58,9 @@ export function pondDucks(seed: number, j: number) {
   };
 }
 
+/** Whether the tree with this id rolls off on the walk with this seed: 1 in ROLL_ODDS, by chance. */
+export const rollsOff = (seed: number, id: number) => hash(seed, id, 77) < 1 / ROLL_ODDS;
+
 /** A fresh seed for a walk's chance things. Only ever picked when a walk starts, never while drawing. */
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 /** Spots on the far bank: [across the pond, -1 (path end) to 1 (far end); facing, 1 = toward the far end]. */
@@ -64,7 +71,7 @@ const SWIM = (2 * Math.PI) / 26000;
 const duckLeaves = (j: number, i: number) => ((j + i) % 2 ? 'fly' : 'waddle');
 
 /** What has been done to one thing. Times are on the walk clock. */
-interface Poke { taps: number; at: number; drops: number[]; leftAt?: number; dir: Side }
+interface Poke { taps: number; at: number; drops: number[]; leftAt?: number; dir: Side; rolls?: boolean }
 interface Target { id: number; kind: Kind | 'cat' | 'duck'; cat: number; side: Side; l: number; r: number; t: number; b: number; leaves?: Side }
 interface Drawable { y: number; paint(): void; target?: Target }
 
@@ -205,7 +212,9 @@ export class Walk {
         }
       } else {
         if (t.kind === 'apple' && p.taps >= APPLE_AT && p.drops.length < APPLES.length) p.drops.push(this.clock);
-        if (BIG.has(t.kind) && p.taps >= LEAVE_AT) { p.leftAt = this.clock; p.dir = -t.side as Side; }
+        if (BIG.has(t.kind) && p.taps >= LEAVE_AT) {
+          p.leftAt = this.clock; p.dir = -t.side as Side; p.rolls = rollsOff(this.seed, t.id);
+        }
       }
       return;
     }
@@ -248,8 +257,8 @@ export class Walk {
       const sw = (Math.sin(this.phase + sp.id * 1.7) * sway + this.rustle(p)) / sp.s;
       if (dropped) items.push({ y: y + 12, paint: () => this.drawFallen(pen, sp, y, p!) });
       if (p?.leftAt !== undefined) {
-        const t = this.clock - p.leftAt, x = sp.x + p.dir * t * LEAVE_SPEED;
-        if (!gone(x)) items.push({ y, paint: () => leaving(pen, sp.kind, x, y, sp.s, sw, sp.id, t, dropped, this.still) });
+        const t = this.clock - p.leftAt, x = sp.x + p.dir * leftBy(t, sp.s, this.still, sp.kind, p.rolls);
+        if (!gone(x)) items.push({ y, paint: () => leaving(pen, sp.kind, x, y, sp.s, sw, sp.id, t, dropped, this.still, p.dir, p.rolls) });
         continue;
       }
       const box = boxOf(sp), pad = 6;

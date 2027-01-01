@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Pen } from '../src/sketch/pen';
 import { catY, pond } from '../src/world/layout';
 import { Session } from '../src/world/session';
-import { Walk, fallHeight, pondDucks } from '../src/world/walk';
+import { ROLL_ODDS, Walk, fallHeight, pondDucks, rollsOff } from '../src/world/walk';
 
-const noPen: Pen = { place() {}, line() {}, loop() {}, outline() {}, dot() {} };
+const noPen: Pen = { place() {}, warp() {}, line() {}, loop() {}, outline() {}, dot() {} };
 
 function walkOf(ms = 60_000) {
   const w = new Walk(new Session(ms));
@@ -90,6 +90,14 @@ describe('Walk', () => {
     for (let i = 0; i < 3; i++) { tapOn(ducks().find(t => t.id === onBank.id)!); w.step(16); w.draw(noPen); }
     expect(ducks().some(t => t.id === onBank.id)).toBe(false);
     for (let i = 0; i < 300; i++) { w.step(16); w.draw(noPen); }
+  });
+
+  it('rolls about one tree in ROLL_ODDS off, and the same tree the same way all walk', () => {
+    let rolls = 0;
+    for (let id = 0; id < 7000; id++) if (rollsOff(42, id)) rolls++;
+    expect(rolls / 7000).toBeGreaterThan(0.8 / ROLL_ODDS);
+    expect(rolls / 7000).toBeLessThan(1.2 / ROLL_ODDS);
+    expect(rollsOff(42, 5)).toBe(rollsOff(42, 5));
   });
 
   it('drops apples to the ground and keeps them there', () => {

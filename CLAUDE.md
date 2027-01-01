@@ -30,7 +30,7 @@ npm test
 | `index.html` | The page: canvas, top bar, hint, end card, settings `<dialog>` |
 | `src/main.ts` | Wires settings, the walk, the canvas, overlays and the frame loop |
 | `src/sketch/math.ts` | Deterministic `hash(...)`, `lerp`, `clamp` |
-| `src/sketch/pen.ts` | `Pen` interface and `Pencil`: squiggly lines (straight segments between wobbled points, 1.1 px), hand-drawn loops, paper-filled solid shapes, dots. Collected as Path2D layers |
+| `src/sketch/pen.ts` | `Pen` interface and `Pencil`: squiggly lines (straight segments between wobbled points, 1.1 px), hand-drawn loops, paper-filled solid shapes, dots, and a temporary warp (bend, squash, rotate) for rubbery motion. Collected as Path2D layers |
 | `src/world/layout.ts` | Where everything stands: path curve, two lanes of scenery per side (the far one trees only), crowding rules, cats every 1100 px, ponds every 12 cats. Pure |
 | `src/world/things.ts` | Drawings: trees, apple trees, pines, bushes, mushrooms, grass, flowers, rocks, reeds, ducks, cats, birds. Pure |
 | `src/world/walk.ts` | `Walk`: scrolling and momentum, wind-down, taps and their fixed reactions, pond ducks, birds, drawing a frame into a `Pen`. No DOM |
@@ -38,7 +38,7 @@ npm test
 | `src/settings.ts` | `Settings` (walk length, dusk shown as "sunset", heaviness), localStorage |
 | `src/ui/*` | Canvas renderer, theme colours from CSS, input (touch, mouse, wheel, keys), settings sheet, end card |
 | `src/style.css` | Palette (light and dark) and all page styles |
-| `tests/` | Vitest: wind-down, layout, walk, settings |
+| `tests/` | Vitest: wind-down, layout, walk, drawings, settings |
 
 ### How rendering works
 Each frame the walk draws into a `Pencil`, which collects Path2D layers. A solid shape (canopy, pine, bush, cat body)
@@ -50,7 +50,8 @@ is deterministic, so lines wobble but hold still. Keep scene logic out of the DO
 These came out of the design discussion. They are the point of the app.
 
 1. **No variable rewards.** Nothing random that pays off. No rare items, loot, surprise unlocks. Rewards are predictable
-   (in Doodle Walk a cat appears every 27.5 m, alternating sides).
+   (in Doodle Walk a cat appears every 27.5 m, alternating sides). Chance is fine for ambience (which ducks are at a
+   pond). The one deliberate exception among tap reactions: 1 in 7 trees rolls off instead of walking.
 2. **No streaks, badges, points or stats screens.** At most a gentle summary at the end ("You walked 75 m and met 3 cats").
 3. **Every session winds down.** The walk always ends at its time limit with an ending screen. On the way, scrolling gets
    heavier (less drag, faster momentum decay, lower max speed) and visuals fade toward dusk. See `Session.feel()`. The
@@ -70,7 +71,8 @@ These came out of the design discussion. They are the point of the app.
   Scrolling moves forward, like a feed. Birds cross overhead every 20 s, alternating a small flock and 1-2 plump birds.
   Halfway between two cats, every 12 cats, there is a pond. Its ducks are chance, fresh each walk: one always swims,
   with 0-3 ducklings, and 0-2 rest or doze on the bank. A tapped duck wiggles; three taps send a duck on the bank
-  flying over the path or waddling off, by a fixed rule. Birds and ducks are ambience, never counted.
+  flying over the path or waddling off, by a fixed rule. Birds and ducks are ambience, never counted. A tree tapped 8
+  times walks off; 1 in 7 first squishes into a ball and rolls.
 - **Stillfeed**: a fake browser feed of grey placeholder posts that never load. Self-aware, good marketing hook. Its
   prototype is in git history: `git show df89cf9:prototypes/stillfeed.html`.
 

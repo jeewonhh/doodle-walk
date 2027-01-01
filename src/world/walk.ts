@@ -39,7 +39,7 @@ const BIRDS_FIRST = 5000, BIRDS_EVERY = 20000, FLIGHT = 9000;
 /** Cat and duck ids, kept clear of scenery ids and of each other. */
 const CAT_ID = 1e9, DUCK_ID = 2e9;
 /** Ducks leaving the bank: waddling and flying speeds in px per ms, and how fast they climb in flight. */
-const WADDLE = 0.035, FLY = 0.12, CLIMB = 0.05;
+const WADDLE = 0.02, FLY = 0.12, CLIMB = 0.05;
 /**
  * Who is at pond j on the walk with this seed, besides the one duck that always
  * swims: 0-3 ducklings following it, and 0-2 ducks on the bank, each dozing or
@@ -372,7 +372,7 @@ export class Walk {
   /** A duck leaving the bank t ms ago, toward `dir`: waddling off, or taking off and flying away. */
   private drawLeavingDuck(pen: Pen, x0: number, ground: number, dir: Side, k: number, seed: number, t: number, how: 'fly' | 'waddle') {
     if (how === 'waddle') {
-      const x = x0 + dir * t * WADDLE, y = ground, stride = this.still ? 0 : Math.sin(t * 0.018);
+      const x = x0 + dir * t * WADDLE, y = ground, stride = this.still ? 0 : Math.sin(t * 0.011);
       // a waddle rocks side to side and bobs with each step
       const bob = this.still ? 0 : Math.abs(stride) * 1.5;
       if (x > -60 && x < this.W + 60) duck(pen, x + stride * 1.2, y - bob, dir, k, seed, 'walk', stride);

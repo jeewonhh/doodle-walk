@@ -25,7 +25,3 @@ npm run preview    # serve the build locally (offline support only works here, n
 ## Working with Claude Code
 
 Open this folder and run `claude`. `CLAUDE.md` holds the product rules, code map and roadmap.
-
-## Prototypes
-
-`prototypes/` has the original web versions of Doodle Walk and Stillfeed. Open them in a browser.

@@ -9,8 +9,8 @@ satisfy the motion, starve the novelty.
 - **A web app (PWA)**: Vite, TypeScript, Canvas 2D. No framework. Installable on Android and iOS from the browser,
   works offline once loaded (service worker in `src/pwa/`, filled in by `vite.config.ts` at build time).
 - Google Play later via a Trusted Web Activity (Bubblewrap) around the hosted PWA.
-- The earlier Expo / React Native app is on `main` (and the newer iOS version in `~/Projects/doodle-walk`). It is the
-  visual reference for the scene: shapes, numbers and timings here mirror it.
+- The earlier Expo / React Native app is in git history (last in `46731eb`), and a newer copy is in
+  `~/Projects/doodle-walk`. It is the visual reference for the scene: shapes, numbers and timings here mirror it.
 
 ## Commands
 
@@ -39,7 +39,6 @@ npm test
 | `src/ui/*` | Canvas renderer, theme colours from CSS, input (touch, mouse, wheel, keys), settings sheet, end card |
 | `src/style.css` | Palette (light and dark) and all page styles |
 | `tests/` | Vitest: wind-down, layout, walk, settings |
-| `prototypes/*.html` | The two original web prototypes |
 
 ### How rendering works
 Each frame the walk draws into a `Pencil`, which collects Path2D layers. A solid shape (canopy, pine, bush, cat body)
@@ -72,8 +71,8 @@ These came out of the design discussion. They are the point of the app.
   Halfway between two cats, every 12 cats, there is a pond. Its ducks are chance, fresh each walk: one always swims,
   with 0-3 ducklings, and 0-2 rest or doze on the bank. A tapped duck wiggles; three taps send a duck on the bank
   flying over the path or waddling off, by a fixed rule. Birds and ducks are ambience, never counted.
-- **Stillfeed** (`prototypes/stillfeed.html`): a fake browser feed of grey placeholder posts that never load. Self-aware,
-  good marketing hook.
+- **Stillfeed**: a fake browser feed of grey placeholder posts that never load. Self-aware, good marketing hook. Its
+  prototype is in git history: `git show df89cf9:prototypes/stillfeed.html`.
 
 ## Roadmap
 

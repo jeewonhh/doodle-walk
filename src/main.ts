@@ -13,11 +13,14 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 import { Session } from './world/session';
 import { Walk } from './world/walk';
 import { Scene } from './ui/scene';
-import { Theme } from './ui/theme';
+import { Theme, stylesLoaded } from './ui/theme';
 import { attachInput } from './ui/input';
 import { setupSettings } from './ui/settingsSheet';
 import { setupEnd } from './ui/endCard';
 import { registerServiceWorker } from './pwa/register';
+
+// the page's layout and palette come from the stylesheet, which may still be loading when this starts
+await stylesLoaded();
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -40,6 +43,13 @@ reduceMotion.addEventListener('change', () => { walk.still = reduceMotion.matche
 const canvas = $<HTMLCanvasElement>('#scene');
 const scene = new Scene(canvas, (W, H) => { walk.resize(W, H); redraw = true; });
 const theme = new Theme(() => { redraw = true; });
+// phones may throw away a canvas's picture while the app is in the background, so paint it again on return,
+// even if the walk is paused (settings open)
+const repaint = () => { redraw = true; };
+document.addEventListener('visibilitychange', repaint);
+window.addEventListener('pageshow', repaint);
+window.addEventListener('focus', repaint);
+canvas.addEventListener('contextrestored', repaint);
 attachInput(canvas, walk, paused);
 
 // ---------- top bar and hint ----------

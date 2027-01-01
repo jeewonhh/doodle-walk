@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Pen } from '../src/sketch/pen';
 import { catY, pond } from '../src/world/layout';
 import { Session } from '../src/world/session';
-import { Walk, fallHeight } from '../src/world/walk';
+import { Walk, fallHeight, pondDucks } from '../src/world/walk';
 
 const noPen: Pen = { place() {}, line() {}, loop() {}, outline() {}, dot() {} };
 
@@ -58,9 +58,23 @@ describe('Walk', () => {
     expect(w.metres).toBeGreaterThan(0);
   });
 
+  it('picks the ducks by chance per walk, but keeps them all walk long', () => {
+    expect(pondDucks(7, 1)).toEqual(pondDucks(7, 1));
+    const seen = new Set(Array.from({ length: 60 }, (_, s) => JSON.stringify(pondDucks(s, 0))));
+    expect(seen.size).toBeGreaterThan(5);
+    for (let s = 0; s < 60; s++) {
+      const d = pondDucks(s, 0);
+      expect(d.ducklings).toBeGreaterThanOrEqual(0);
+      expect(d.ducklings).toBeLessThanOrEqual(3);
+      expect(d.poses.length).toBeLessThanOrEqual(2);
+    }
+  });
+
   it('ducks wiggle when tapped, and one on the bank leaves after a few taps', () => {
-    const w = walkOf();
-    // pond 1 has a duck swimming and two on the bank
+    // a walk whose second pond has someone on the bank
+    const seed = Array.from({ length: 100 }, (_, s) => s).find(s => pondDucks(s, 1).poses.length > 0)!;
+    const w = new Walk(new Session(60_000), seed);
+    w.resize(390, 800);
     w.move(pond(1, 390).y - 400);
     w.step(16);
     w.draw(noPen);
@@ -68,7 +82,7 @@ describe('Walk', () => {
     const ducks = () => ((w as unknown as { targets: T[] }).targets).filter(t => t.kind === 'duck');
     const tapOn = (t: T) => w.tap((t.l + t.r) / 2, (t.t + t.b) / 2);
     const swimmer = ducks().find(t => !t.leaves)!, onBank = ducks().find(t => t.leaves)!;
-    expect(ducks().length).toBe(3);
+    expect(ducks().length).toBe(1 + pondDucks(seed, 1).ducklings + pondDucks(seed, 1).poses.length);
 
     for (let i = 0; i < 5; i++) { tapOn(ducks().find(t => t.id === swimmer.id)!); w.step(16); w.draw(noPen); }
     expect(ducks().some(t => t.id === swimmer.id)).toBe(true);

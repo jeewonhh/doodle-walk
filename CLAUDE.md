@@ -69,9 +69,9 @@ These came out of the design discussion. They are the point of the app.
 
 - **Doodle Walk** (built here): an endless hand-drawn forest trail with swaying trees and plants and predictable cats.
   Scrolling moves forward, like a feed. Birds cross overhead every 20 s, alternating a small flock and 1-2 plump birds.
-  Halfway between two cats, every 12 cats, there is a pond with a fixed cycle of ducks: swimming with ducklings, resting
-  on the bank. A tapped duck wiggles; three taps send a duck on the bank flying over the path or waddling off, by a
-  fixed rule. Birds and ducks are ambience, never counted.
+  Halfway between two cats, every 12 cats, there is a pond. Its ducks are chance, fresh each walk: one always swims,
+  with 0-3 ducklings, and 0-2 rest or doze on the bank. A tapped duck wiggles; three taps send a duck on the bank
+  flying over the path or waddling off, by a fixed rule. Birds and ducks are ambience, never counted.
 - **Stillfeed** (`prototypes/stillfeed.html`): a fake browser feed of grey placeholder posts that never load. Self-aware,
   good marketing hook.
 

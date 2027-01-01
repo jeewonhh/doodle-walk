@@ -14,8 +14,9 @@
  *   spot on the bank it is. Ducks in
  *   the water only ever wiggle.
  *
- * Now and then, halfway between two cats, there is a pond with ducks. Like the
- * birds, they are ambience and never counted.
+ * Now and then, halfway between two cats, there is a pond with ducks. Which
+ * ducks are there is left to chance, fresh each walk: they are ambience, like
+ * the birds, and never counted, so they are not a reward.
  */
 import type { Pen, Pt } from '../sketch/pen';
 import { clamp, hash, lerp } from '../sketch/math';
@@ -39,10 +40,24 @@ const BIRDS_FIRST = 5000, BIRDS_EVERY = 20000, FLIGHT = 9000;
 const CAT_ID = 1e9, DUCK_ID = 2e9;
 /** Ducks leaving the bank: waddling and flying speeds in px per ms, and how fast they climb in flight. */
 const WADDLE = 0.035, FLY = 0.12, CLIMB = 0.05;
-/** Who is at pond j besides the one duck that always swims: POND_DUCKS[j % 3]. Fixed, like the cats. */
-const POND_DUCKS = [{ ducklings: 2, resting: 0 }, { ducklings: 0, resting: 2 }, { ducklings: 1, resting: 1 }];
-/** Spots on the far bank: [across the pond, -1 (path end) to 1 (far end); facing, 1 = toward the far end; pose]. */
-const BANK: [number, Side, DuckPose][] = [[0.1, 1, 'doze'], [-0.6, -1, 'rest']];
+/**
+ * Who is at pond j on the walk with this seed, besides the one duck that always
+ * swims: 0-3 ducklings following it, and 0-2 ducks on the bank, each dozing or
+ * resting. Chance, but the same all walk long, so the drawing holds still.
+ */
+export function pondDucks(seed: number, j: number) {
+  const h = (n: number) => hash(seed, j, n);
+  const resting = Math.floor(h(2) * 3);
+  return {
+    ducklings: Math.floor(h(1) * 4),
+    poses: BANK.slice(0, resting).map((_, i): DuckPose => (h(3 + i) < 0.5 ? 'doze' : 'rest')),
+  };
+}
+
+/** A fresh seed for a walk's chance things. Only ever picked when a walk starts, never while drawing. */
+const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+/** Spots on the far bank: [across the pond, -1 (path end) to 1 (far end); facing, 1 = toward the far end]. */
+const BANK: [number, Side][] = [[0.1, 1], [-0.6, -1]];
 /** Swimming ducks go round the pond once every 26 s, in radians per ms. */
 const SWIM = (2 * Math.PI) / 26000;
 /** How bank duck i of pond j leaves. Fixed, like the cats' moods. */
@@ -80,7 +95,8 @@ export class Walk {
   /** Ducks in flight this frame, drawn over everything else. */
   private aloft: (() => void)[] = [];
 
-  constructor(readonly session: Session) {}
+  /** `seed` decides the chance things of this walk (the ducks); a new walk gets a new one. */
+  constructor(readonly session: Session, private seed = newSeed()) {}
 
   resize(W: number, H: number) { this.W = W; this.H = H; }
 
@@ -164,6 +180,7 @@ export class Walk {
     this.ended = false;
     this.offset = 0; this.vel = 0; this.catsMet = 0; this.clock = 0;
     this.pokes.clear();
+    this.seed = newSeed();
   }
 
   // ---------- taps ----------
@@ -324,8 +341,9 @@ export class Walk {
     pen.loop(cx, y, rx, ry, seed, { turns: 1.1, bump: 0.12 });
     reeds(pen, cx + side * rx * 0.8, y - ry * 0.5, sw, seed + 5);
 
-    const who = POND_DUCKS[j % POND_DUCKS.length];
-    BANK.slice(0, who.resting).forEach(([u, face, pose], i) => {
+    const who = pondDucks(this.seed, j);
+    who.poses.forEach((pose, i) => {
+      const [u, face] = BANK[i];
       const dx = side * u * rx, id = DUCK_ID + j * 10 + 5 + i, p = this.pokes.get(id), dseed = seed + 10 + i * 7;
       // on the highest bit of bank under the duck, so the pond's edge never cuts through it
       const ground = y - ry * Math.sqrt(1 - (Math.max(0, Math.abs(dx) - 15 * k) / rx) ** 2) - 1;
@@ -344,7 +362,7 @@ export class Walk {
     const ax = rx * 0.6 - 6, ay = ry * 0.55, lane = y + ry * 0.18;
     const th0 = (this.still ? 0 : this.clock * SWIM) + j * 2;
     for (let i = 0; i <= who.ducklings; i++) {
-      const th = th0 - i * 1.5, id = DUCK_ID + j * 10 + i, wig = this.wiggle(this.pokes.get(id)), s = i ? k * 0.55 : k;
+      const th = th0 - i * 1.2, id = DUCK_ID + j * 10 + i, wig = this.wiggle(this.pokes.get(id)), s = i ? k * 0.55 : k;
       const x = cx + Math.cos(th) * ax + wig * 2 * s, dy = lane + Math.sin(th) * ay - Math.abs(wig) * 1.5 * s;
       duck(pen, x, dy, Math.sin(th) < 0 ? 1 : -1, s, seed + 30 + i * 7, 'swim', wig);
       this.duckTarget(id, x, dy, s, side);

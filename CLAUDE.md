@@ -4,66 +4,61 @@ A mobile app that helps people doom scroll less. It gives the thumb something
 calm to scroll, then gently ends the session. Think nicotine gum for scrolling:
 satisfy the motion, starve the novelty.
 
-@AGENTS.md
+## Stack
 
-## Project overrides (these win over AGENTS.md)
-
-- **Expo Router, routes in `src/app/`.** `index` is the walk, `settings` is presented as a modal. Route files only re-export screens that live elsewhere in `src/`.
-- **Builds are local, not EAS cloud.** Use `npx expo run:ios` / `npx expo run:android`. Release: `npx expo prebuild` then Xcode Archive / `./gradlew bundleRelease`, or `eas build --local`.
-- **Development build, not Expo Go.** The project uses native modules (Skia, and later Screen Time).
-- `ios/` and `android/` are generated and git-ignored. Native changes go in config plugins.
+- **A web app (PWA)**: Vite, TypeScript, Canvas 2D. No framework. Installable on Android and iOS from the browser,
+  works offline once loaded (service worker in `src/pwa/`, filled in by `vite.config.ts` at build time).
+- Google Play later via a Trusted Web Activity (Bubblewrap) around the hosted PWA.
+- The earlier Expo / React Native app is on `main` (and the newer iOS version in `~/Projects/doodle-walk`). It is the
+  visual reference for the scene: shapes, numbers and timings here mirror it.
 
 ## Commands
 
 ```bash
 npm install
-npx expo run:ios            # first native build + simulator (Mac only)
-npx expo run:ios --device   # on a plugged-in iPhone
-npx expo run:android        # emulator or USB phone
-npm start                   # dev server for an already installed dev build
+npm run dev         # dev server with hot reload, also on your LAN for a phone (http://<your-ip>:5173)
+npm run build       # typecheck, then build to dist/
+npm run preview     # serve dist/ (the service worker only runs in a build)
 npm run typecheck
+npm test
 ```
 
 ## Code map
 
 | Path | What it is |
 |---|---|
-| `src/app/_layout.tsx` | Root layout: loads the handwriting font, `SettingsProvider`, the Stack (settings as a modal) |
-| `src/app/index.tsx`, `src/app/settings.tsx` | Routes. Re-export `WalkScreen` and `SettingsScreen` |
-| `src/draw/doodle.ts` | Hand-drawn primitives (`Doodle` lines and loops), deterministic `hash`, `SvgPen` that turns strokes/dots into SVG path strings |
-| `src/walk/scenery.ts` | Trees, pines, bushes, grass, flowers, rocks, the cat and birds. Pure drawing functions |
-| `src/walk/engine.ts` | `WalkEngine`: path, scenery layout (light overlaps allowed; mostly-hidden items, piles of three and items on a cat are dropped), cat and bird schedules, momentum, per-frame step and draw. No React, no Skia |
-| `src/walk/WalkScreen.tsx` | Screen: rAF loop, touch (PanResponder), Skia `<Canvas>` with 2 `<Path>`s, tally, end screen. Pauses while settings is open (`useFocusEffect`) |
-| `src/settings/settings.tsx` | `Settings` (walk length, dusk on/off, heaviness on/off), AsyncStorage persistence, `SettingsProvider` / `useSettings`, `newWalk()` |
-| `src/settings/SettingsScreen.tsx` | Settings page |
-| `src/session/windDown.ts` | `WindDown`: session progress, dusk level, the heavier-over-time feel (on or off), walk lengths (1/3/5/10 min) |
-| `src/theme/colors.ts` | Light and dark palettes, `HAND` font name |
-| `prototypes/*.html` | The two original web prototypes. Open in a browser. They are the visual reference |
+| `index.html` | The page: canvas, top bar, hint, end card, settings `<dialog>` |
+| `src/main.ts` | Wires settings, the walk, the canvas, overlays and the frame loop |
+| `src/sketch/math.ts` | Deterministic `hash(...)`, `lerp`, `clamp` |
+| `src/sketch/pen.ts` | `Pen` interface and `Pencil`: squiggly lines (straight segments between wobbled points, 1.1 px), hand-drawn loops, paper-filled solid shapes, dots. Collected as Path2D layers |
+| `src/world/layout.ts` | Where everything stands: path curve, two lanes of scenery per side (the far one trees only), crowding rules, cats every 1100 px, ponds every 12 cats. Pure |
+| `src/world/things.ts` | Drawings: trees, apple trees, pines, bushes, mushrooms, grass, flowers, rocks, reeds, ducks, cats, birds. Pure |
+| `src/world/walk.ts` | `Walk`: scrolling and momentum, wind-down, taps and their fixed reactions, pond ducks, birds, drawing a frame into a `Pen`. No DOM |
+| `src/world/session.ts` | `Session`: walk time, eased progress, dusk level, light and heavy scroll feel |
+| `src/settings.ts` | `Settings` (walk length, dusk shown as "sunset", heaviness), localStorage |
+| `src/ui/*` | Canvas renderer, theme colours from CSS, input (touch, mouse, wheel, keys), settings sheet, end card |
+| `src/style.css` | Palette (light and dark) and all page styles |
+| `tests/` | Vitest: wind-down, layout, walk, settings |
+| `prototypes/*.html` | The two original web prototypes |
 
 ### How rendering works
-Each frame the engine draws into `SvgPen`, which collects two layers (pencil strokes, filled dots for eyes) as SVG
-path strings. Skia draws each layer with one `<Path>`. This keeps the drawing code a near 1:1 port of the web
-prototypes. Lines get a fixed hand-drawn wobble (`Doodle.amp`, 1.1 dp); unlike the prototypes it does not change between
-frames ("line boil" was removed because it shivered too much on a phone). Keep scene logic in a plain class
-(no React, no Skia) and the screen component thin: rAF loop, touch, `<Canvas>`, overlays.
-
-**Performance plan:** the loop runs on the JS thread. If a real device drops frames, move it to the UI thread
-(Reanimated `useFrameCallback` + shared values feeding the same `<Path>` props; mark drawing functions as worklets).
-Reanimated and Worklets are already installed for this. Measure on a real phone before optimising.
+Each frame the walk draws into a `Pencil`, which collects Path2D layers. A solid shape (canopy, pine, bush, cat body)
+starts a new layer whose paper fill hides what is behind it. The canvas then draws each layer in a few calls. Drawing
+is deterministic, so lines wobble but hold still. Keep scene logic out of the DOM (`src/world`) and the UI thin.
 
 ## Product rules (do not break these)
 
 These came out of the design discussion. They are the point of the app.
 
 1. **No variable rewards.** Nothing random that pays off. No rare items, loot, surprise unlocks. Rewards are predictable
-   (in Doodle Walk a cat appears every ~25 m, alternating sides).
+   (in Doodle Walk a cat appears every 27.5 m, alternating sides).
 2. **No streaks, badges, points or stats screens.** At most a gentle summary at the end ("You walked 75 m and met 3 cats").
 3. **Every session winds down.** The walk always ends at its time limit with an ending screen. On the way, scrolling gets
-   heavier (less drag, faster momentum decay, lower max speed) and visuals fade toward dusk. See `WindDown.feel()`. The
-   heaviness is eased so it arrives late. Users can set dusk on/off and heaviness on/off in settings, but
+   heavier (less drag, faster momentum decay, lower max speed) and visuals fade toward dusk. See `Session.feel()`. The
+   heaviness is eased so it arrives late. Users can turn sunset (dusk) and heaviness on or off in settings, but
    there is no "no limit" option.
 4. **Calm sensory design.** Muted palette, slow motion, no sound by default, no or soft haptics. Respect Reduce Motion
-   (`WalkEngine.reduceMotion` turns off sway and tail swish).
+   (`Walk.still` turns off sway, tail swish, swimming and birds).
 5. **Reasons to come back, not to stay.** Progress may persist between visits but a single visit is capped.
 6. **Privacy first.** No screen reading, no accounts, data stays on device. Interception, when built, uses Apple's
    Screen Time API (FamilyControls / DeviceActivity, app never sees which apps) and Android usage access, both optional.
@@ -72,24 +67,25 @@ These came out of the design discussion. They are the point of the app.
 
 ## Concepts
 
-- **Doodle Walk** (built here, `prototypes/doodle-walk.html`): an endless hand-drawn path with swaying trees and plants and
-  predictable cats. Scrolling moves forward, like a feed. Birds cross overhead every 20 s, alternating a small flock and
-  1-2 plump birds (ambience only, never counted; off with Reduce Motion).
+- **Doodle Walk** (built here): an endless hand-drawn forest trail with swaying trees and plants and predictable cats.
+  Scrolling moves forward, like a feed. Birds cross overhead every 20 s, alternating a small flock and 1-2 plump birds.
+  Halfway between two cats, every 12 cats, there is a pond with a fixed cycle of ducks: swimming with ducklings, resting
+  on the bank. Birds and ducks are ambience, never counted.
 - **Stillfeed** (`prototypes/stillfeed.html`): a fake browser feed of grey placeholder posts that never load. Self-aware,
   good marketing hook.
 
 ## Roadmap
 
-1. Run on a real phone, tune feel (drag curve, momentum).
-2. Haptics: a very soft tick when a cat appears, off by default (expo-haptics).
+1. Host the build (any static host, HTTPS), try it installed on real phones, tune feel (drag curve, momentum).
+2. Google Play: wrap the hosted PWA as a Trusted Web Activity (Bubblewrap), with Digital Asset Links.
 3. Port Stillfeed as another screen.
-4. Interception: iOS Shortcuts guide in onboarding first (zero permissions), then a Screen Time native module
-   (needs Apple's Family Controls entitlement approval) and Android usage access. All optional.
-5. Store release: free. Later a one-time premium unlock via RevenueCat (cosmetic content only).
+4. Interception: a web app cannot see or limit other apps. Start with an iOS Shortcuts / Android routine guide in
+   onboarding (zero permissions). Screen Time or usage access would need a native wrapper later. All optional.
+5. Later a one-time premium unlock (cosmetic content only).
 
 ## Conventions
 
-- TypeScript strict. Keep drawing and game logic out of React components so it stays testable and portable.
+- TypeScript strict. Keep drawing and game logic out of the DOM (`src/world`) so it stays testable and portable.
 - Drawing must stay deterministic: use `hash(seed)`, never `Math.random()`, so a drawing looks identical every frame.
-- Sizes are in dp. Stroke width 1.6.
+- Sizes are in CSS px. Stroke width 1.6. Match the iOS app's shapes and numbers unless asked otherwise.
 - Copy is plain and calm. Lowercase handwritten labels on the scene ("swipe up to walk").

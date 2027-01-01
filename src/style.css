@@ -1,0 +1,207 @@
+/* Pencil on pale sketchbook paper. The canvas reads --paper, --dusk-paper and --ink from here. */
+:root {
+  --paper: #eef1e8;
+  --dusk-paper: #d8d4e4;
+  --ink: #3a4a44;
+  --text: #3a4a44;
+  --muted: #7d8a83;
+  --accent: #6f8b7c;
+  --surface: #f8f9f4;
+  /* the paper as it is right now, fading toward dusk; set every time it changes */
+  --paper-now: var(--paper);
+  --hand: "Patrick Hand", "Comic Sans MS", cursive;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1e2423;
+    --dusk-paper: #14151d;
+    --ink: #cfd8d2;
+    --text: #cfd8d2;
+    --muted: #8c9792;
+    --accent: #93ad9f;
+    --surface: #262c2b;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--paper-now);
+}
+
+body {
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hand { font-family: var(--hand); }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- the walk ---------- */
+
+#walk {
+  position: fixed;
+  inset: 0;
+  max-width: 560px;
+  margin: 0 auto;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* the top bar sits on a band of paper, so scenery passing under it never crowds the labels */
+.hud {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 30px;
+  background: linear-gradient(var(--paper-now) 58%, transparent);
+  color: var(--muted);
+  font-size: 18px;
+  pointer-events: none;
+  transition: opacity 1s;
+}
+.hud > span { min-width: 88px; }
+#cats { text-align: right; }
+#open-settings {
+  pointer-events: auto;
+  background: none;
+  border: 1.5px dashed var(--muted);
+  border-radius: 14px;
+  padding: 1px 12px 2px;
+  color: var(--muted);
+  font-size: 18px;
+}
+body.ended .hud { opacity: 0; }
+body.ended #open-settings { pointer-events: none; }
+
+#hint {
+  position: absolute;
+  inset: auto 0 calc(env(safe-area-inset-bottom) + 24px);
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 19px;
+  pointer-events: none;
+  transition: opacity 1.5s;
+}
+#hint.gone { opacity: 0; }
+
+/* ---------- the ending ---------- */
+
+#end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background: color-mix(in srgb, var(--paper-now) 72%, transparent);
+  opacity: 0;
+  transition: opacity 2.5s;
+}
+#end.shown { opacity: 1; }
+#end[hidden] { display: none; }
+
+.card {
+  width: 100%;
+  max-width: 320px;
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+.card h2 { margin: 0; font-size: 32px; font-weight: 400; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.row { display: flex; gap: 10px; margin-top: 6px; }
+.row .btn { flex: 1; }
+
+.btn {
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: var(--accent);
+  color: var(--surface);
+  font-weight: 700;
+}
+.btn.ghost { background: transparent; border-color: var(--muted); color: var(--text); font-weight: 400; }
+.btn[hidden] { display: none; }
+
+/* ---------- settings ---------- */
+
+#settings {
+  border: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--surface);
+  color: var(--text);
+}
+#settings::backdrop { background: rgb(20 24 22 / 0.2); }
+#settings[open] { animation: rise 0.32s ease-out; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+
+@media (min-width: 700px) and (min-height: 620px) {
+  #settings { max-width: 420px; margin: auto; border-radius: 22px; }
+}
+
+.sheet {
+  display: grid;
+  gap: 26px;
+  padding: 22px 22px calc(env(safe-area-inset-bottom) + 24px);
+}
+.sheet-head { display: flex; justify-content: space-between; align-items: center; }
+.sheet-head h2 { margin: 0; font-size: 30px; font-weight: 400; }
+.link { background: none; border: 0; padding: 4px; color: var(--accent); font-size: 20px; }
+
+/* every section: a label, one line of description, then a row of buttons to choose from */
+.section { display: grid; gap: 10px; min-width: 0; }
+.label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.desc {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chip { position: relative; }
+.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip span {
+  display: block;
+  white-space: nowrap;
+  border: 1px solid var(--muted);
+  border-radius: 18px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.chip input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { transition: none !important; animation: none !important; }
+}

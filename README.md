@@ -1,22 +1,26 @@
 # Doodle Walk
 
-A calm, hand-drawn walk to scroll instead of doom scrolling. Every visit winds down into evening.
+A calm, hand-drawn walk to scroll instead of doom scrolling. Every walk winds down into evening and ends.
 
-Built with Expo (SDK 58), React Native, TypeScript and React Native Skia.
+A web app (PWA) built with Vite, TypeScript and Canvas 2D. Install it from the browser on Android or iOS; it works
+offline once loaded. Nothing leaves the device.
 
 ## Run it
 
-Requirements: Node.js LTS, and for iOS a Mac with Xcode and CocoaPods, for Android Android Studio with JDK 17.
+Requirements: Node.js LTS.
 
 ```bash
 npm install
-npx expo run:ios        # or: npx expo run:android
+npm run dev        # http://localhost:5173, with hot reload
 ```
 
-The first run builds the native app (a few minutes). After that, JS changes reload instantly. To run on your iPhone,
-plug it in and use `npx expo run:ios --device` (select your Apple team in Xcode once for signing).
+To try it on a phone, open the Network address that `npm run dev` prints while on the same Wi-Fi.
 
-This is a development build, so Expo Go won't work. The app uses native modules.
+```bash
+npm test           # logic tests
+npm run build      # production build in dist/, ready for any static host
+npm run preview    # serve the build locally (offline support only works here, not in dev)
+```
 
 ## Working with Claude Code
 

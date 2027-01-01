@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#eef1e8"/>
+  <g fill="none" stroke="#3a4a44" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <!-- the path, winding away -->
+    <path d="M236 512 C246 420 196 366 236 296 C268 240 300 196 290 100 C286 70 292 50 300 36"/>
+    <path d="M338 512 C350 424 300 370 338 300 C368 246 394 200 382 100 C378 70 384 50 392 36"/>
+    <path d="M282 446 l12 2 M300 360 l12 1 M316 236 l10 2"/>
+    <!-- a round tree -->
+    <path d="M142 350 C140 316 142 296 146 268 M166 350 C168 316 166 296 162 268"/>
+    <path d="M154 262 C102 262 92 214 104 190 C118 160 156 146 184 160 C214 176 220 222 198 246 C186 260 168 264 150 262"/>
+    <!-- a cat, sitting by the path, looking at it -->
+    <path d="M398 380 C376 380 366 360 374 342 C382 326 404 322 418 334 C430 346 428 376 398 380"/>
+    <path d="M404 328 C396 324 392 312 398 302 C404 292 420 292 426 302 C432 312 428 326 418 328"/>
+    <path d="M398 302 l2 -16 l8 12 M418 298 l8 -12 l0 16"/>
+    <path d="M374 366 C356 362 350 348 356 334"/>
+  </g>
+  <g fill="#3a4a44"><circle cx="406" cy="310" r="4"/><circle cx="418" cy="310" r="4"/></g>
+</svg>

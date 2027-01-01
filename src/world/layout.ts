@@ -116,7 +116,7 @@ export const ROW = 52;
 /** What a row would have on one side and lane, before crowding is checked. */
 function planned(row: number, side: Side, lane: Lane, W: number): Spot | null {
   const h = (n: number) => hash(row, side, lane, n);
-  if (h(0) < (lane ? 0.08 : 0.15)) return null;
+  if (h(0) < (lane ? 0.22 : 0.29)) return null;
   const y = row * ROW + h(1) * 24;
   const edge = centre(y, W) + side * (halfWidth(W) + 16);
   const room = side < 0 ? edge - 16 : W - 16 - edge;

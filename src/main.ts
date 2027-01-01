@@ -9,7 +9,7 @@
 import '@fontsource/patrick-hand/latin-400.css';
 import './style.css';
 
-import { loadSettings, saveSettings, type Settings } from './settings';
+import { isDark, loadSettings, saveSettings, type Settings } from './settings';
 import { Session } from './world/session';
 import { Walk } from './world/walk';
 import { Scene } from './ui/scene';
@@ -42,7 +42,18 @@ reduceMotion.addEventListener('change', () => { walk.still = reduceMotion.matche
 
 const canvas = $<HTMLCanvasElement>('#scene');
 const scene = new Scene(canvas, (W, H) => { walk.resize(W, H); redraw = true; });
-const theme = new Theme(() => { redraw = true; });
+const theme = new Theme();
+
+// light or dark: the appearance setting, or the phone's own when it is "system"
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+function applyAppearance() {
+  const mode = isDark(settings.appearance, systemDark.matches) ? 'dark' : 'light';
+  if (document.documentElement.dataset.theme !== mode) document.documentElement.dataset.theme = mode;
+  theme.read();
+  redraw = true;
+}
+systemDark.addEventListener('change', applyAppearance);
+applyAppearance();
 // phones may throw away a canvas's picture while the app is in the background, so paint it again on return,
 // even if the walk is paused (settings open)
 const repaint = () => { redraw = true; };
@@ -81,7 +92,7 @@ const end = setupEnd({
 
 setupSettings({
   get: () => settings,
-  set: s => { settings = s; saveSettings(s); applySettings(); redraw = true; },
+  set: s => { settings = s; saveSettings(s); applySettings(); applyAppearance(); },
   newWalk,
   opened: () => { settingsOpen = true; },
   closed: () => { settingsOpen = false; },

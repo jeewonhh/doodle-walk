@@ -30,12 +30,10 @@ export class Theme {
   private duskPaper: RGB = [214, 210, 227];
   private ink: RGB = [58, 74, 68];
 
-  constructor(onChange: () => void) {
-    this.read();
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { this.read(); onChange(); });
-  }
+  constructor() { this.read(); }
 
-  private read() {
+  /** Read the palette again, after light or dark has changed. */
+  read() {
     const css = getComputedStyle(document.documentElement);
     this.paper = parse(css.getPropertyValue('--paper'), this.paper);
     this.duskPaper = parse(css.getPropertyValue('--dusk-paper'), this.duskPaper);

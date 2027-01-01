@@ -36,7 +36,7 @@ gh workflow run deploy.yml   # redeploy to GitHub Pages (also runs on every push
 | `src/world/things.ts` | Drawings: trees, apple trees, pines, bushes, mushrooms, grass, flowers, rocks, reeds, ducks, cats, birds. Pure |
 | `src/world/walk.ts` | `Walk`: scrolling and momentum, wind-down, taps and their fixed reactions, pond ducks, birds, drawing a frame into a `Pen`. No DOM |
 | `src/world/session.ts` | `Session`: walk time, eased progress, dusk level, light and heavy scroll feel |
-| `src/settings.ts` | `Settings` (walk length, dusk shown as "sunset", heaviness), localStorage |
+| `src/settings.ts` | `Settings` (walk length, dusk shown as "sunset", heaviness, appearance: system, light or dark), localStorage |
 | `src/ui/*` | Canvas renderer, theme colours from CSS, input (touch, mouse, wheel, keys), settings sheet, end card |
 | `src/style.css` | Palette (light and dark) and all page styles |
 | `tests/` | Vitest: wind-down, layout, walk, drawings, settings |

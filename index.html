@@ -14,6 +14,16 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script>
+    // light or dark before anything is drawn, from the saved appearance (see settings.ts), so the page never flashes
+    // the wrong one. main.ts takes over from here.
+    (function () {
+      var a;
+      try { a = JSON.parse(localStorage.getItem('doodle-walk.settings') || '{}').appearance; } catch (e) {}
+      var dark = a === 'dark' || (a !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
 </head>
 <body>
   <main id="walk">
@@ -46,6 +56,11 @@
       <div class="sheet-head">
         <h2 id="settings-title" class="hand">settings</h2>
         <button id="done" class="hand link" type="button">done</button>
+      </div>
+
+      <div class="section" role="radiogroup" aria-labelledby="appearance-label">
+        <span id="appearance-label" class="label">Appearance</span>
+        <div id="appearances" class="chips"></div>
       </div>
 
       <div class="section" role="radiogroup" aria-labelledby="length-label">

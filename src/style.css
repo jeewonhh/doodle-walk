@@ -11,20 +11,21 @@
   /* the paper as it is right now, fading toward dusk; set every time it changes */
   --paper-now: var(--paper);
   --hand: "Patrick Hand", "Comic Sans MS", cursive;
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #1e2423;
-    --dusk-paper: #14151d;
-    --ink: #cfd8d2;
-    --text: #cfd8d2;
-    --muted: #8c9792;
-    --accent: #93ad9f;
-    --surface: #262c2b;
-    --track: #3a4341;
-  }
+/* dark paper: data-theme is set from the appearance setting (system, light or dark) before the page is drawn */
+:root[data-theme="dark"] {
+  --paper: #1e2423;
+  --dusk-paper: #14151d;
+  /* softer than the text: light lines on dark paper glare at the same contrast */
+  --ink: #9fada6;
+  --text: #cfd8d2;
+  --muted: #8c9792;
+  --accent: #93ad9f;
+  --surface: #262c2b;
+  --track: #3a4341;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }

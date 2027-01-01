@@ -19,7 +19,7 @@ export interface Feel {
 }
 
 /** Scrolling at the start of every walk, and all along with heaviness off. */
-export const LIGHT: Feel = { drag: 1, decay: 0.955, maxV: 3.2 };
+export const LIGHT: Feel = { drag: 1, decay: 0.95, maxV: 2.6 };
 /** Scrolling at the very end of a walk with heaviness on. */
 export const HEAVY: Feel = { drag: 0.3, decay: 0.82, maxV: 0.6 };
 

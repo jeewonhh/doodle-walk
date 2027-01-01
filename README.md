@@ -22,6 +22,18 @@ npm run build      # production build in dist/, ready for any static host
 npm run preview    # serve the build locally (offline support only works here, not in dev)
 ```
 
+## Deploy
+
+Every push to `main` builds the app, runs the tests and publishes it to GitHub Pages
+(`.github/workflows/deploy.yml`). To redeploy without a new commit: on GitHub, Actions > Deploy to GitHub Pages >
+Run workflow, or from a terminal:
+
+```bash
+gh workflow run deploy.yml
+```
+
+One-time setup: the repo's Settings > Pages > Source must be "GitHub Actions".
+
 ## Working with Claude Code
 
 Open this folder and run `claude`. `CLAUDE.md` holds the product rules, code map and roadmap.

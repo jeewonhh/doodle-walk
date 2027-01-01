@@ -21,6 +21,7 @@ npm run build       # typecheck, then build to dist/
 npm run preview     # serve dist/ (the service worker only runs in a build)
 npm run typecheck
 npm test
+gh workflow run deploy.yml   # redeploy to GitHub Pages (also runs on every push to main)
 ```
 
 ## Code map
@@ -78,7 +79,8 @@ These came out of the design discussion. They are the point of the app.
 
 ## Roadmap
 
-1. Host the build (any static host, HTTPS), try it installed on real phones, tune feel (drag curve, momentum).
+1. Hosted on GitHub Pages (`.github/workflows/deploy.yml`). Try it installed on real phones, tune feel (drag curve,
+   momentum).
 2. Google Play: wrap the hosted PWA as a Trusted Web Activity (Bubblewrap), with Digital Asset Links.
 3. Port Stillfeed as another screen.
 4. Interception: a web app cannot see or limit other apps. Start with an iOS Shortcuts / Android routine guide in

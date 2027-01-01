@@ -1,4 +1,4 @@
-/** The settings sheet: walk length, sunset, heaviness, and starting over. Every choice is a row of buttons. */
+/** The settings sheet: walk length (buttons), sunset and heaviness (switches), and starting over. */
 import { lengthsOffered, type Settings } from '../settings';
 
 interface Hooks {
@@ -21,12 +21,14 @@ export function setupSettings(h: Hooks) {
     lengths.append(label);
   }
 
-  const radios = (name: string) => [...dialog.querySelectorAll<HTMLInputElement>(`input[name=${name}]`)];
+  const lengthRadios = [...dialog.querySelectorAll<HTMLInputElement>('input[name=seconds]')];
+  const dusk = dialog.querySelector<HTMLInputElement>('#dusk')!;
+  const heavy = dialog.querySelector<HTMLInputElement>('#heavy')!;
   const show = () => {
     const s = h.get();
-    for (const r of radios('seconds')) r.checked = Number(r.value) === s.seconds;
-    for (const r of radios('dusk')) r.checked = (r.value === 'on') === s.dusk;
-    for (const r of radios('heavy')) r.checked = (r.value === 'on') === s.heavy;
+    for (const r of lengthRadios) r.checked = Number(r.value) === s.seconds;
+    dusk.checked = s.dusk;
+    heavy.checked = s.heavy;
   };
 
   document.querySelector('#open-settings')!.addEventListener('click', () => {
@@ -39,9 +41,9 @@ export function setupSettings(h: Hooks) {
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   dialog.querySelector('#done')!.addEventListener('click', () => dialog.close());
 
-  for (const r of radios('seconds')) r.addEventListener('change', () => h.set({ ...h.get(), seconds: Number(r.value) }));
-  for (const r of radios('dusk')) r.addEventListener('change', () => h.set({ ...h.get(), dusk: r.value === 'on' }));
-  for (const r of radios('heavy')) r.addEventListener('change', () => h.set({ ...h.get(), heavy: r.value === 'on' }));
+  for (const r of lengthRadios) r.addEventListener('change', () => h.set({ ...h.get(), seconds: Number(r.value) }));
+  dusk.addEventListener('change', () => h.set({ ...h.get(), dusk: dusk.checked }));
+  heavy.addEventListener('change', () => h.set({ ...h.get(), heavy: heavy.checked }));
 
   dialog.querySelector('#new-walk')!.addEventListener('click', () => { h.newWalk(); dialog.close(); });
 }

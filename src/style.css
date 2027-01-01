@@ -7,6 +7,7 @@
   --muted: #7d8a83;
   --accent: #6f8b7c;
   --surface: #f8f9f4;
+  --track: #d5dbd2;
   /* the paper as it is right now, fading toward dusk; set every time it changes */
   --paper-now: var(--paper);
   --hand: "Patrick Hand", "Comic Sans MS", cursive;
@@ -22,6 +23,7 @@
     --muted: #8c9792;
     --accent: #93ad9f;
     --surface: #262c2b;
+    --track: #3a4341;
   }
 }
 
@@ -176,19 +178,23 @@ body.ended #open-settings { pointer-events: none; }
 .sheet-head h2 { margin: 0; font-size: 30px; font-weight: 400; }
 .link { background: none; border: 0; padding: 4px; color: var(--accent); font-size: 20px; }
 
-/* every section: a label, one line of description, then a row of buttons to choose from */
-.section { display: grid; gap: 10px; min-width: 0; }
+/* every section: a label, then either a row of buttons or one line of description with its switch beside it */
+.section { display: grid; gap: 2px; min-width: 0; }
+.desc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+/* the smallest phones: a touch smaller, so every description still fits on one line */
+@media (max-width: 340px) { .sheet { padding-inline: 16px; } .desc { font-size: 14px; } .desc-row { gap: 8px; } }
 .label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .desc {
   margin: 0;
   font-size: 15px;
-  color: var(--muted);
+  /* quieter than the setting's name */
+  color: color-mix(in srgb, var(--muted) 72%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .chip { position: relative; }
 .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .chip span {
@@ -201,6 +207,34 @@ body.ended #open-settings { pointer-events: none; }
 }
 .chip input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--track);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: transform 0.2s;
+}
+.switch:checked { background: var(--accent); }
+.switch:checked::before { transform: translateX(20px); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before { transition: none !important; animation: none !important; }

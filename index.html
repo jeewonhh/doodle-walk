@@ -48,27 +48,24 @@
         <button id="done" class="hand link" type="button">done</button>
       </div>
 
-      <div class="section" role="radiogroup" aria-labelledby="length-label" aria-describedby="length-desc">
+      <div class="section" role="radiogroup" aria-labelledby="length-label">
         <span id="length-label" class="label">Walk length</span>
-        <p id="length-desc" class="desc">The walk ends after this long.</p>
         <div id="lengths" class="chips"></div>
       </div>
 
-      <div class="section" role="radiogroup" aria-labelledby="dusk-label" aria-describedby="dusk-desc">
-        <span id="dusk-label" class="label">Sunset</span>
-        <p id="dusk-desc" class="desc">The page dims toward evening as you walk.</p>
-        <div class="chips">
-          <label class="chip"><input type="radio" name="dusk" value="on"><span>on</span></label>
-          <label class="chip"><input type="radio" name="dusk" value="off"><span>off</span></label>
+      <div class="section">
+        <label class="label" for="dusk">Sunset</label>
+        <div class="desc-row">
+          <p id="dusk-desc" class="desc">The page dims as you walk.</p>
+          <input id="dusk" class="switch" type="checkbox" role="switch" aria-describedby="dusk-desc">
         </div>
       </div>
 
-      <div class="section" role="radiogroup" aria-labelledby="heavy-label" aria-describedby="heavy-desc">
-        <span id="heavy-label" class="label">Heaviness</span>
-        <p id="heavy-desc" class="desc">Swipes get heavier near the end of the walk.</p>
-        <div class="chips">
-          <label class="chip"><input type="radio" name="heavy" value="on"><span>on</span></label>
-          <label class="chip"><input type="radio" name="heavy" value="off"><span>off</span></label>
+      <div class="section">
+        <label class="label" for="heavy">Heaviness</label>
+        <div class="desc-row">
+          <p id="heavy-desc" class="desc">Swipes get heavier near the end.</p>
+          <input id="heavy" class="switch" type="checkbox" role="switch" aria-describedby="heavy-desc">
         </div>
       </div>
 

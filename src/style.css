@@ -177,6 +177,8 @@ body.ended #open-settings { pointer-events: none; }
 }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; }
 .sheet-head h2 { margin: 0; font-size: 30px; font-weight: 400; }
+/* opening the sheet puts focus on its title (not on "done", which some browsers then box in); no ring for that */
+.sheet-head h2:focus { outline: none; }
 .link { background: none; border: 0; padding: 4px; color: var(--accent); font-size: 20px; }
 
 /* every section: a label, then either a row of buttons or one line of description with its switch beside it */
